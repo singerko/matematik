@@ -15,8 +15,11 @@ dist-ssr
 
 # Generated release/build artifacts
 matematik.zip
-Matematik.apk
-Matematik.sign.apk
+*.apk
+*.aab
+*.idsig
+*.jks
+*.keystore
 android/.gradle/
 android/build/
 android/app/build/

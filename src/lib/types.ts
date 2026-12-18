@@ -14,7 +14,7 @@ export type MultiplicationTableTopic =
     | 'multiplication_table_8'
     | 'multiplication_table_9'
     | 'multiplication_table_10';
-export type SchoolTopic = 'addition' | 'subtraction' | 'multiplication' | 'division' | 'large_multiplication' | 'large_division' | 'indian_division' | 'long_division' | 'word_problem' | 'order_operations' | 'divisibility' | 'multiples_divisors' | 'fractions_intro' | 'decimals_intro' | 'cube_solids' | 'coin_equations' | 'egyptian_fractions' | 'number_comparison' | 'rounding' | 'unit_conversion' | 'geometry_area' | 'roman_numerals' | 'money_coins' | 'logical_sequences' | MultiplicationTableTopic;
+export type SchoolTopic = 'addition' | 'subtraction' | 'multiplication' | 'division' | 'large_multiplication' | 'indian_multiplication' | 'large_division' | 'indian_division' | 'long_division' | 'word_problem' | 'order_operations' | 'divisibility' | 'multiples_divisors' | 'fractions_intro' | 'decimals_intro' | 'cube_solids' | 'coin_equations' | 'egyptian_fractions' | 'number_comparison' | 'rounding' | 'unit_conversion' | 'geometry_area' | 'roman_numerals' | 'money_coins' | 'logical_sequences' | MultiplicationTableTopic;
 
 export type LengthUnit = 'mm' | 'cm' | 'dm' | 'm' | 'km';
 export type WeightUnit = 'g' | 'kg';
@@ -25,13 +25,14 @@ export type AnyUnit = LengthUnit | WeightUnit | VolumeUnit | TimeUnit | MoneyUni
 export type UnitConversionCategory = 'length' | 'weight' | 'money' | 'volume';
 export type ProblemFormat = 'standard' | 'missing' | 'mixed';
 export type CrossingTensMode = 'crossing' | 'non_crossing';
-export type ProblemKind = 'standard' | 'large_multiplication' | 'indian_division' | 'long_division' | 'word_problem';
-export type TutorialMethod = 'indian_division' | 'long_division' | 'arithmetic';
+export type ProblemKind = 'standard' | 'large_multiplication' | 'indian_multiplication' | 'indian_division' | 'long_division' | 'word_problem';
+export type TutorialMethod = 'indian_multiplication' | 'indian_division' | 'long_division' | 'arithmetic';
 export type TutorialId =
     | 'grade1_addition_intro'
     | 'grade1_subtraction_intro'
     | 'grade2_addition_crossing'
     | 'grade2_subtraction_crossing'
+    | 'grade3_indian_multiplication_intro'
     | 'grade3_multiplication_intro'
     | 'grade3_division_intro'
     | 'grade5_order_operations_intro'
@@ -121,7 +122,15 @@ export interface TutorialLongDivisionState {
     finalHighlight?: boolean;
 }
 
-export type TutorialVisualState = TutorialIndianDivisionState | TutorialLongDivisionState | TutorialArithmeticState;
+export interface TutorialIndianMultiplicationState {
+    kind: 'indian_multiplication';
+    revealedFields: number;
+    activeCell?: number;
+    activeDiagonal?: number;
+    showResult?: boolean;
+}
+
+export type TutorialVisualState = TutorialIndianMultiplicationState | TutorialIndianDivisionState | TutorialLongDivisionState | TutorialArithmeticState;
 
 export interface TutorialCue {
     id: string;
@@ -197,6 +206,7 @@ export interface Constraints {
 }
 
 export interface SchoolSettings {
+    indianMultiplicationCount?: number;
     grade: SchoolGrade;
     problemCount: number;
     enabledTopics: SchoolTopic[];
@@ -291,6 +301,7 @@ export type ProblemMetadata =
     | { type: 'coin_payment'; amount: number; variant: 'fewest' | 'exact_possible'; exactCount?: number; answer: number }
     | { type: 'egyptian_decompose'; numerator: number; denominator: number; options: string[]; correctIndex: number }
     | { type: 'number_line_read'; ticks: number[]; labeledIndices: number[]; askIndex: number; answer: number }
+    | { type: 'indian_multiplication'; left: number; right: number }
     | { type: 'indian_division' }
     | { type: 'long_division' }
     | { type: 'word_problem'; baseTopic?: WordProblemBaseTopic }
@@ -349,6 +360,8 @@ export type ErrorDiagnosisCode =
     | 'crossing_tens_addition'
     | 'crossing_tens_subtraction'
     | 'multiplication_table'
+    | 'lattice_partial_product'
+    | 'lattice_diagonal_sum'
     | 'division_inverse'
     | 'step_division'
     | 'step_division_quotient'

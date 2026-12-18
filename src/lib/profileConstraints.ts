@@ -1,3 +1,4 @@
+import { DEFAULT_INDIAN_MULTIPLICATION_COUNT } from './indianMultiplication';
 import {
     type Constraints,
     type Profile,
@@ -20,11 +21,15 @@ export const resolveProfileConstraints = (profile: Profile): Constraints => {
 
     const school = profile.schoolSettings;
     const capabilities = getGradeCapabilities(school.grade);
-    const enabledTopics: SchoolTopic[] = school.enabledTopics.length
-        ? school.enabledTopics
-        : school.grade === 'grade1' || school.grade === 'grade2'
-            ? ['addition']
-            : ['multiplication'];
+    const configuredTopics = school.enabledTopics.filter(topic => topic !== 'indian_multiplication' || school.grade === 'grade3');
+    const latticePractice = configuredTopics.includes('indian_multiplication');
+    const enabledTopics: SchoolTopic[] = latticePractice
+        ? ['indian_multiplication']
+        : configuredTopics.length
+            ? configuredTopics
+            : school.grade === 'grade1' || school.grade === 'grade2'
+                ? ['addition']
+                : ['multiplication'];
     const enabledMultiplicationTableTopics = getMultiplicationTablesFromTopics(enabledTopics);
 
     const multiplicationTables = capabilities.multiplication.forceAllTables
@@ -49,7 +54,7 @@ export const resolveProfileConstraints = (profile: Profile): Constraints => {
         allowedOperations: [
             ...(enabledTopics.includes('addition') ? ['+'] as const : []),
             ...(enabledTopics.includes('subtraction') ? ['-'] as const : []),
-            ...(enabledTopics.includes('multiplication') ? ['*'] as const : []),
+            ...(enabledTopics.includes('multiplication') || latticePractice ? ['*'] as const : []),
             ...(enabledTopics.some(isMultiplicationTableTopic) ? ['*'] as const : []),
             ...(enabledTopics.includes('division') ? ['/'] as const : []),
             ...(enabledTopics.includes('large_multiplication') ? ['*'] as const : []),
@@ -101,9 +106,9 @@ export const resolveProfileConstraints = (profile: Profile): Constraints => {
                 : school.problemFormat === 'missing'
                     ? 'only'
                     : 'mixed',
-        problemCount: school.problemCount,
-        trainingMode: school.trainingMode ?? 'learn',
-        practiceStyle: school.practiceStyle ?? 'classic',
+        problemCount: latticePractice ? school.indianMultiplicationCount ?? DEFAULT_INDIAN_MULTIPLICATION_COUNT : school.problemCount,
+        trainingMode: latticePractice ? 'learn' : school.trainingMode ?? 'learn',
+        practiceStyle: latticePractice ? 'classic' : school.practiceStyle ?? 'classic',
         unitConversionCategories: school.unitConversionCategories?.length
             ? school.unitConversionCategories
             : ['length', 'weight', 'money', 'volume'],

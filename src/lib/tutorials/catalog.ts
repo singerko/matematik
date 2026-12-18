@@ -46,6 +46,14 @@ const TUTORIAL_ITEMS: TutorialCatalogItem[] = [
         description: 'Vysvetlí násobenie ako opakované sčítanie.',
     },
     {
+        id: 'grade3_indian_multiplication_intro',
+        method: 'indian_multiplication',
+        grade: 'grade3',
+        categoryId: 'grade3_multiplication',
+        title: 'Indické násobenie',
+        description: 'Ukáže násobenie v mriežke, sčítavanie po diagonálach a prenos desiatky.',
+    },
+    {
         id: 'grade3_division_intro',
         method: 'arithmetic',
         grade: 'grade3',

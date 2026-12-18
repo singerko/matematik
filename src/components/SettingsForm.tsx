@@ -1,3 +1,4 @@
+import { DEFAULT_INDIAN_MULTIPLICATION_COUNT } from '../lib/indianMultiplication';
 import React, { useEffect, useState } from 'react';
 import { BarChart3, BookOpen, Settings, Play, LogOut } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -29,6 +30,7 @@ const SCHOOL_TOPIC_LABELS: Record<SchoolTopic, string> = {
     multiplication: 'Násobenie',
     division: 'Delenie',
     large_multiplication: 'Trojmiestne × jednomiestne',
+    indian_multiplication: 'Indické násobenie',
     large_division: 'Trojmiestne : jednomiestne',
     indian_division: 'Indické delenie',
     long_division: 'Klasické písomné delenie',
@@ -144,6 +146,7 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
         schoolSettings,
     };
     const schoolCapabilities = getGradeCapabilities(schoolSettings.grade);
+    const latticeCount = schoolSettings.indianMultiplicationCount ?? DEFAULT_INDIAN_MULTIPLICATION_COUNT;
     const tutorialCategories = getTutorialCatalogForGrade(schoolSettings.grade);
     const weakestProgressTopics = getWeakestProgressTopics(liveProfile.progress);
     const effectiveProblemCount = effectiveMode === 'school'
@@ -375,7 +378,8 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
                 topics: group.topics.filter(topic => availableTopicSet.has(topic)),
             }))
             .filter(group => group.topics.length > 0);
-        const standaloneTopics = schoolCapabilities.availableTopics.filter(topic => !groupedTopicSet.has(topic));
+        const standaloneTopics = schoolCapabilities.availableTopics.filter(topic =>
+            !groupedTopicSet.has(topic) && topic !== 'indian_multiplication');
         const renderTopicCheckbox = (topic: SchoolTopic, nested = false) => {
             const checked = schoolSettings.enabledTopics.includes(topic);
             return (
@@ -924,6 +928,25 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
                 </div>
                 <div className="daily-quest">Dnešná výprava · získaj až 3 hviezdy</div>
             </div>
+
+            {effectiveMode === 'school' && schoolCapabilities.availableTopics.includes('indian_multiplication') && (
+                <section className="card glass flex flex-col gap-2">
+                    <h2>Indické násobenie</h2>
+                    <label htmlFor="lattice-count">Počet príkladov</label>
+                    <select className="input" id="lattice-count" value={latticeCount} onChange={event =>
+                        updateSchoolSettings({ indianMultiplicationCount: Number(event.target.value) })}>
+                        {[5, 10, 20, 50].map(count => <option key={count} value={count}>{count}</option>)}
+                    </select>
+                    <button className="btn btn-primary" type="button" onClick={() => {
+                        const constraints = resolveProfileConstraints({
+                            ...profile,
+                            mode: 'school',
+                            schoolSettings: { ...schoolSettings, enabledTopics: ['indian_multiplication'] },
+                        });
+                        onStart(constraints.problemCount, 'classic', constraints);
+                    }}>Spustiť indické násobenie</button>
+                </section>
+            )}
 
             <div className="card glass training-card">
                 <div className="quest-label">VYBER SI VÝPRAVU</div>

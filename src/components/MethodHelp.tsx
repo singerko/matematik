@@ -1,3 +1,4 @@
+import IndianMultiplicationTutorialView from './tutorials/IndianMultiplicationTutorialView';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Pause, Play, SkipBack, SkipForward, Volume2 } from 'lucide-react';
 import { type TutorialScript } from '../lib/types';
@@ -98,7 +99,9 @@ const MethodHelp: React.FC<Props> = ({ script, onBack }) => {
             </div>
 
             <div className="glass card">
-                {currentCue.state.kind === 'indian_division' ? (
+                {currentCue.state.kind === 'indian_multiplication' ? (
+                    <IndianMultiplicationTutorialView state={currentCue.state} />
+                ) : currentCue.state.kind === 'indian_division' ? (
                     <IndianDivisionTutorialView state={currentCue.state} />
                 ) : currentCue.state.kind === 'long_division' ? (
                     <LongDivisionTutorialView state={currentCue.state} />

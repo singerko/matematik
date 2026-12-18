@@ -36,8 +36,8 @@ export const GRADE_CONTENT: GradeContentOverview[] = [
         label: '3. ročník',
         goal: 'Násobilka, delenie a ich vzťah.',
         sections: [
-            { title: 'Témy', items: ['násobenie', 'delenie', 'sčítanie/odčítanie do 100', 'porovnávanie čísel', 'zaokrúhľovanie', 'premena jednotiek (cm, m, h, min, eur)', 'slovné úlohy'] },
-            { title: 'Doučovanie', items: ['násobenie ako rovnaké skupiny', 'delenie ako rozdelenie na rovnaké časti', 'porovnávacie slovné úlohy', 'adaptívne opakovanie chýb'] },
+            { title: 'Témy', items: ['násobenie', 'indické násobenie v mriežke do 1000', 'delenie', 'sčítanie/odčítanie do 100', 'porovnávanie čísel', 'zaokrúhľovanie', 'premena jednotiek (cm, m, h, min, eur)', 'slovné úlohy'] },
+            { title: 'Doučovanie', items: ['násobenie ako rovnaké skupiny', 'sčítavanie po diagonálach a prenos', 'delenie ako rozdelenie na rovnaké časti', 'porovnávacie slovné úlohy', 'adaptívne opakovanie chýb'] },
         ],
     },
     {

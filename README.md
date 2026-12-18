@@ -8,6 +8,16 @@ Aplikácia beží ako webová služba aj ako mobilná aplikácia pre Android. We
 
 Rodič si vie v nastaveniach vyklikať témy, ktoré chce, aby dieťa trénovalo. Potom nastaví počet príkladov a klikne na štart. Niektoré témy majú aj doplnkové konfigurácie, napríklad výber konkrétnych podtém alebo rozsahov. Do aplikácie sa snažím pridávať aj zábavnejšie hry a režimy, aby tréning nebol len jednoduché zadanie, výsledok a ďalší príklad.
 
+## Indické násobenie v 3. ročníku
+
+V školskom profile vyber **3. ročník** a klikni na **Spustiť indické násobenie**. Séria má predvolene 20 príkladov. Dá sa zvoliť aj 5, 10 alebo 50. Úlohy násobia dve dvojciferné čísla so súčinom najviac 1000 a v jednej sérii sa neopakujú ani po zámene činiteľov.
+
+Do mriežky zapíš desiatky a jednotky každého čiastkového súčinu. Potom sčítaj číslice po diagonálach sprava doľava a zapíš výsledok. Nulové desiatky môžeš vynechať. Po kontrole môžeš jednotlivé políčka opraviť a skontrolovať znova. Návod v knižnici **Tutoriály** (cez **Školské nastavenia**) ukazuje mriežku, diagonály a prenos na príklade 24 × 23. Vyhodnotenie sa ukladá do štatistík profilu.
+
+Úlohy postupujú od príkladov bez prenosu cez jednoduchý prenos až po prenos zo súčtu troch nenulových číslic alebo prenos do tisícok. Pri dvojciferných činiteľoch a súčine do 1000 vznikne najviac jeden diagonálny prenos.
+
+Android obsahuje cvičenie aj návod priamo v balíku. Produkčný web funguje offline po prvej návšteve cez HTTPS (prípadne na `localhost`) a dokončení uloženia súborov prehliadačom.
+
 ## Licencia a vývoj
 
 Aplikácia je voľne k dispozícii. Ktokoľvek môže kód používať, upravovať a prispôsobiť si ho pre vlastné potreby.

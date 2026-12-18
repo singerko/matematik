@@ -1,3 +1,4 @@
+import { INDIAN_MULTIPLICATION_TOPIC } from './indianMultiplication';
 import type { ErrorDiagnosisCode, Problem, ProblemMetadata } from './types';
 import { getProblemMetadata } from './problemMetadata';
 import { normalizeRomanAnswer, romanToArabic } from './romanNumerals';
@@ -286,6 +287,13 @@ const explainStandardWordProblem = (problem: Problem): ProblemExplanation => ({
 
 const explainByMetadata = (problem: Problem, metadata: ProblemMetadata): ProblemExplanation => {
     switch (metadata.type) {
+        case 'indian_multiplication':
+            return {
+                topic: INDIAN_MULTIPLICATION_TOPIC,
+                hint: 'Vynásob číslice v bunkách a sčítaj po diagonálach sprava doľava.',
+                steps: problem.steps,
+                recommendation: 'Precvič zápis čiastkových súčinov a prenos po diagonálach.',
+            };
         case 'addition': {
             const { left, right } = metadata;
             const hints = additionStrategies(left, right);
@@ -769,9 +777,9 @@ const explainByMetadata = (problem: Problem, metadata: ProblemMetadata): Problem
             const total = grid.flat().reduce((a, b) => a + b, 0);
             return {
                 topic: 'telesá z kociek',
-                hint: `Počítaj po stĺpcoch a nezabudni na skryté kocky vzadu a pod vrchnými.`,
-                steps: [`Spočítaj kocky v každom stĺpci.`, `Spolu má teleso ${total} kociek.`],
-                recommendation: 'Precvič počítanie kociek vrátane skrytých.',
+                hint: `Číslo v políčku pôdorysu hovorí, koľko kociek je v danom stĺpci na sebe. Spočítaj tieto počty.`,
+                steps: [`Sčítaj čísla vo všetkých políčkach pôdorysu.`, `Spolu má teleso ${total} kociek.`],
+                recommendation: 'Precvič počítanie kociek po stĺpcoch.',
             };
         }
         case 'coin_equation': {
@@ -1028,6 +1036,7 @@ const TOPIC_LABELS: Record<string, string> = {
     'odcitanie s prechodom cez desiatku': 'odčítanie s prechodom cez desiatku',
     'nasobenie': 'násobenie',
     'delenie': 'delenie',
+    [INDIAN_MULTIPLICATION_TOPIC]: 'indické násobenie',
     'indicke delenie': 'indické delenie',
     'klasicke delenie': 'klasické písomné delenie',
     'doplnovacka pri scitani': 'doplňovačka pri sčítaní',
@@ -1342,7 +1351,7 @@ export const diagnoseAnswer = (problem: Problem, userAnswer: number | string): s
                 const { grid } = metadata;
                 const total = grid.flat().reduce((a, b) => a + b, 0);
                 if (numericAnswer === null) return 'Odpoveď nebola čitateľné číslo.';
-                return `Nezabudni na skryté kocky. Po stĺpcoch je ich spolu ${total}.`;
+                return `Sčítaj čísla v políčkach pôdorysu. Spolu je to ${total} kociek.`;
             }
             case 'cube_match': {
                 const { correctIndex } = metadata;
@@ -1465,6 +1474,8 @@ export const diagnoseAnswer = (problem: Problem, userAnswer: number | string): s
 };
 
 const DIAGNOSIS_LABELS: Record<ErrorDiagnosisCode, string> = {
+    lattice_partial_product: 'čiastkový súčin v mriežke',
+    lattice_diagonal_sum: 'súčet po diagonálach',
     timeout: 'časový limit',
     unreadable_answer: 'nečitateľná odpoveď',
     wrong_operation: 'zamenená operácia',

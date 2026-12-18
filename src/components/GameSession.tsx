@@ -34,6 +34,8 @@ interface Props {
     onExit: () => void;
 }
 
+const EMPTY_INITIAL_PROBLEMS: Problem[] = [];
+
 const isIndianDivisionProblem = (problem: Problem) => problem.kind === 'indian_division' && problem.indianDivision;
 const isLongDivisionProblem = (problem: Problem) => problem.kind === 'long_division' && problem.longDivision;
 const isStepDivisionProblem = (problem: Problem) => isIndianDivisionProblem(problem) || isLongDivisionProblem(problem);
@@ -834,7 +836,7 @@ const FractionAnswerInput: React.FC<{
     );
 };
 
-const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems = [], onComplete, onExit }) => {
+const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems = EMPTY_INITIAL_PROBLEMS, onComplete, onExit }) => {
     const [problems, setProblems] = useState<Problem[]>([]);
     const [currentIndex, setCurrentIndex] = useState(0);
     const [inputValue, setInputValue] = useState('');
@@ -2032,8 +2034,16 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
                                         </div>
                                     )}
                                     {cubeSolidMeta && (
-                                        <div style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'center' }}>
-                                            <CubeSolidView grid={cubeSolidMeta.grid} />
+                                        <div style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
+                                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.45rem' }}>
+                                                <span style={{ color: '#cbd5e1', fontWeight: 800 }}>Teleso</span>
+                                                <CubeSolidView grid={cubeSolidMeta.grid} />
+                                            </div>
+                                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.45rem' }}>
+                                                <span style={{ color: '#facc15', fontWeight: 900 }}>Pôdorys</span>
+                                                <CubePlanView grid={cubeSolidMeta.grid} cell={38} />
+                                                <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>číslo = kociek na sebe</span>
+                                            </div>
                                         </div>
                                     )}
                                     {coinEqMeta && (

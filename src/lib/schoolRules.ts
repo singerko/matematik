@@ -110,7 +110,7 @@ export const getGradeCapabilities = (grade: SchoolGrade): GradeCapabilities => {
             };
         case 'grade3':
             return {
-                availableTopics: ['addition', 'subtraction', 'multiplication', 'division', 'word_problem', 'number_comparison', 'rounding', 'unit_conversion', 'logical_sequences'],
+                availableTopics: ['addition', 'subtraction', 'multiplication', 'indian_multiplication', 'division', 'word_problem', 'number_comparison', 'rounding', 'unit_conversion', 'logical_sequences'],
                 maxProblemCount: 50,
                 addition: {
                     allowCrossingTensToggle: true,

@@ -1,3 +1,4 @@
+import { generateLatticeProblems, latticePairKey } from './indianMultiplication';
 import type { Problem } from './types';
 import { getProblemMetadata } from './problemMetadata';
 
@@ -58,6 +59,10 @@ export const createFollowUpProblem = (problem: Problem): Problem | null => {
     if (!metadata) return null;
 
     switch (metadata.type) {
+        case 'indian_multiplication': {
+            const [followUp] = generateLatticeProblems(3, new Set([latticePairKey(metadata.left, metadata.right)]));
+            return { ...followUp, isAdaptiveFollowUp: true };
+        }
         case 'addition': {
             const { left, right } = metadata;
             // Pedagogical Scaffolding: If crossing tens, help to reach ten first

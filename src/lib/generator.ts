@@ -1,3 +1,4 @@
+import { generateLatticeProblem } from './indianMultiplication';
 import { type Constraints, type FractionQuantityContext, type Problem, type MathOperation, type ProblemMetadata, type SchoolTopic, type UnitConversionCategory, type VisualSequenceFrame, type VisualSequenceOption, type WordProblemBaseTopic } from './types';
 import { arabicToRoman } from './romanNumerals';
 import { getMultiplicationTableFromTopic, isMultiplicationTableTopic } from './schoolRules';
@@ -665,6 +666,7 @@ const generateSchoolTopicProblem = (settings: Constraints): Problem => {
         if (topic === 'division') return settings.allowedOperations.includes('/');
         if (topic === 'large_multiplication') return true;
         if (topic === 'large_division') return true;
+        if (topic === 'indian_multiplication') return settings.schoolGrade === 'grade3';
         if (topic === 'indian_division') return true;
         if (topic === 'long_division') return true;
         if (topic === 'word_problem') return true;
@@ -691,6 +693,10 @@ const generateSchoolTopicProblem = (settings: Constraints): Problem => {
     }
 
     const topic = randomChoice(topics);
+
+    if (topic === 'indian_multiplication') {
+        return generateLatticeProblem();
+    }
 
     if (topic === 'indian_division') {
         return generateIndianDivisionProblem(settings);
@@ -1553,7 +1559,7 @@ const generateCubeSolidCountProblem = (): Problem => {
         expression: `Koľko kociek má toto teleso?`,
         result: total,
         steps: [
-            `Nezabudni aj na skryté kocky vzadu a pod inými.`,
+            `Číslo v políčku pôdorysu ukazuje, koľko kociek je v danom stĺpci na sebe.`,
             `Spočítaj kocky po stĺpcoch: spolu ${total} kociek.`,
         ],
         metadata: { type: 'cube_solid_count', grid },
@@ -2182,7 +2188,7 @@ const buildGrade4KomparoInspiredWordProblem = (): Problem => randomChoice([
 ])();
 
 const generateWordProblem = (settings: Constraints): Problem => {
-    const possibleTopics = settings.schoolTopics?.filter(topic => topic !== 'word_problem' && topic !== 'indian_division') ?? [];
+    const possibleTopics = settings.schoolTopics?.filter(topic => topic !== 'word_problem' && topic !== 'indian_division' && topic !== 'indian_multiplication') ?? [];
     const topic = possibleTopics.length ? randomChoice(possibleTopics) : pickWordProblemFallbackTopic(settings);
     const multiplicationTable = getMultiplicationTableFromTopic(topic);
 

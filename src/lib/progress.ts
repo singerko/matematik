@@ -1,3 +1,4 @@
+import { generateLatticeProblems, INDIAN_MULTIPLICATION_TOPIC, latticePairKey } from './indianMultiplication';
 import type { ErrorDiagnosisCode, Problem, Profile, ProfileProgress, TrainingResult } from './types';
 import { getDiagnosisLabel, getProblemTopic } from './explanations';
 import { getProblemMetadata } from './problemMetadata';
@@ -42,6 +43,13 @@ const createProblem = (expression: string, result: number): Problem => ({
     steps: [],
     isAdaptiveFollowUp: true,
 });
+
+const progressProblemKey = (problem: Problem) => {
+    const metadata = problem.metadata;
+    return metadata?.type === 'indian_multiplication'
+        ? `lattice:${latticePairKey(metadata.left, metadata.right)}`
+        : problem.expression;
+};
 
 const getSpecificProgressTopics = (problem: Problem): string[] => {
     const metadata = getProblemMetadata(problem);
@@ -89,7 +97,7 @@ export const updateProfileProgress = (profile: Profile, results: TrainingResult[
 
         // Manage Hard Problems (Math Diary)
         if (result.correct) {
-            hardProblems = hardProblems.filter(p => p.expression !== result.problem.expression);
+            hardProblems = hardProblems.filter(p => progressProblemKey(p) !== progressProblemKey(result.problem));
         } else {
             const diagnosisCode: ErrorDiagnosisCode = result.diagnosisCode ?? 'unknown';
             const currentDiagnosis = errorDiagnoses[diagnosisCode] ?? {
@@ -102,7 +110,7 @@ export const updateProfileProgress = (profile: Profile, results: TrainingResult[
             };
 
             // Only add if not already present and not an adaptive follow-up
-            if (!result.problem.isAdaptiveFollowUp && !hardProblems.some(p => p.expression === result.problem.expression)) {
+            if (!result.problem.isAdaptiveFollowUp && !hardProblems.some(p => progressProblemKey(p) === progressProblemKey(result.problem))) {
                 hardProblems.push(result.problem);
             }
         }
@@ -160,7 +168,7 @@ export const getMostCommonErrorDiagnoses = (progress?: ProfileProgress, limit = 
 };
 
 export const createProblemsFromDiary = (progress?: ProfileProgress): Problem[] => {
-    return progress?.hardProblems ?? [];
+    return uniqueProblems(progress?.hardProblems ?? []);
 };
 
 export const getWeakestProgressTopics = (progress?: ProfileProgress, limit = 3) => {
@@ -194,6 +202,7 @@ export const getAllProgressTopics = (progress?: ProfileProgress) => {
 };
 
 const recommendedForTopic = (topic: string): Problem[] => {
+    if (topic === INDIAN_MULTIPLICATION_TOPIC) return generateLatticeProblems(8);
     const multiplicationTable = topic.match(/^nasobilka (\d+)$/);
     if (multiplicationTable) {
         const table = Number(multiplicationTable[1]);
@@ -289,6 +298,9 @@ const recommendedForTopic = (topic: string): Problem[] => {
 
 const recommendedForDiagnosis = (code: ErrorDiagnosisCode): Problem[] => {
     switch (code) {
+        case 'lattice_partial_product':
+        case 'lattice_diagonal_sum':
+            return generateLatticeProblems(3);
         case 'crossing_tens_addition':
             return [
                 createProblem('8 + 5', 13),
@@ -577,8 +589,9 @@ export const createRecommendedProblemsFromProgress = (progress?: ProfileProgress
 const uniqueProblems = (problems: Problem[]) => {
     const seen = new Set<string>();
     return problems.filter(problem => {
-        if (seen.has(problem.expression)) return false;
-        seen.add(problem.expression);
+        const key = progressProblemKey(problem);
+        if (seen.has(key)) return false;
+        seen.add(key);
         return true;
     });
 };

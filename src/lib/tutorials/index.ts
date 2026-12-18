@@ -1,3 +1,4 @@
+import { buildIndianMultiplicationTutorial } from './buildIndianMultiplicationTutorial';
 import { generateProblem } from '../generator';
 import { resolveProfileConstraints } from '../profileConstraints';
 import {
@@ -179,6 +180,8 @@ export const buildTutorialById = (profile: Profile, tutorialId: TutorialId): Tut
                     resultText: '14 - 6 = 8',
                 },
             ]);
+        case 'grade3_indian_multiplication_intro':
+            return buildIndianMultiplicationTutorial();
         case 'grade3_multiplication_intro':
             {
                 const example = pick([{ groupSize: 4, count: 3 }, { groupSize: 3, count: 5 }, { groupSize: 5, count: 4 }]);

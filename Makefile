@@ -73,8 +73,10 @@ sign-aab:
 	./sign-aab.sh "$(AAB_PATH)" "$(SIGNED_AAB_PATH)"
 	@echo "Signed AAB: $(SIGNED_AAB_PATH)"
 
-release-aab: aab sign-aab
+# Full release: bump versions, rebuild web/Android assets, generate and sign AAB.
+release-aab: version android-version build cap-sync build-aab sign-aab
+	@echo "Release complete: $(SIGNED_AAB_PATH)"
 
-# Full release rebuild: bump versions, rebuild web/Android assets, generate and sign AAB.
-rebuild-aab: version android-version build cap-sync build-aab sign-aab
+# Backwards-compatible alias for the full release build.
+rebuild-aab: release-aab
 	@echo "Release rebuild complete: $(SIGNED_AAB_PATH)"
