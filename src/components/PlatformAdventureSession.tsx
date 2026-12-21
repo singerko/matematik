@@ -1,143 +1,153 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Backpack, Delete, Trophy } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { generateProblem } from '../lib/generator';
-import { diagnoseAnswerDetailed, isAnswerCorrect } from '../lib/explanations';
-import { type Constraints, type Problem, type TrainingResult } from '../lib/types';
-import RunnerFox from './RunnerFox';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, ArrowUp, Backpack, Flag, Pause, Play, Star, Trophy } from 'lucide-react';
+import { advance, adventureStages, approach, leap, newRunner, trail, worlds, type Stage, type Trail } from '../lib/adventure';
+import { generateMixedSchoolSeries, generateProblem } from '../lib/generator';
+import type { Constraints, TrainingResult } from '../lib/types';
+import AdventureScene from './AdventureScene';
+import GameSession from './GameSession';
+import './PlatformAdventure.css';
 
-interface Props { settings: Constraints; totalProblems: number; onComplete: (results: TrainingResult[]) => void; onExit: () => void; }
-const WORLDS = [
-    ['Letná lúka','world-summer','Bobor mostár','🌉','🍎'], ['Jesenný les','world-autumn','Sova strážkyňa','🪵','🍂'],
-    ['Zimné hory','world-winter','Tučniak prievozník','🛷','❄️'], ['Jarná záhrada','world-spring','Žabka pri potoku','🪷','🌷'],
-    ['Púštne mesto','world-desert','Ťava karavanárka','🏜️','💎'], ['Ľadové kráľovstvo','world-ice','Ľadový čarodej','🏰','🔷'],
-    ['Kozmická stanica','world-space','Robot navigátor','🚀','⭐'],
-] as const;
-const makeProblems = (settings: Constraints, count: number) => Array.from({ length: count }, () => generateProblem(settings));
+interface Props {
+    settings: Constraints;
+    totalProblems: number;
+    voice?: boolean;
+    praiseVoice?: boolean;
+    onComplete: (results: TrainingResult[]) => void;
+    onExit: () => void;
+}
 
-const PlatformAdventureSession: React.FC<Props> = ({ settings, totalProblems, onComplete, onExit }) => {
-    const worldCount = Math.min(7, Math.max(1, Math.ceil(totalProblems / 5)));
-    const initialPerWorld = Math.max(1, Math.ceil(totalProblems / worldCount));
-    const [worldIndex, setWorldIndex] = useState(0);
-    const [groundProblems, setGroundProblems] = useState(() => makeProblems(settings, initialPerWorld));
-    const [groundIndex, setGroundIndex] = useState(0);
-    const [inventory, setInventory] = useState<Problem[]>([]);
-    const [position, setPosition] = useState(5);
-    const [direction, setDirection] = useState<1 | -1>(1);
-    const [jumping, setJumping] = useState(false);
-    const [onPlatform, setOnPlatform] = useState(false);
-    const swipeStart = useRef<number | null>(null);
-    const [paymentOpen, setPaymentOpen] = useState(false);
-    const [answer, setAnswer] = useState('');
-    const [feedback, setFeedback] = useState('');
-    const [paid, setPaid] = useState(0);
-    const [results, setResults] = useState<TrainingResult[]>([]);
-    const [gateOpen, setGateOpen] = useState(false);
-    const [gateMessage, setGateMessage] = useState('');
-    const [finished, setFinished] = useState(false);
-    const [name, worldClass, guide, gate, item] = WORLDS[worldIndex];
-    // Sprievodca nikdy nepýta celú bežnú zásobu z úseku: dieťaťu zostáva
-    // rezerva na chybu aj pár žetónov do ďalšieho sveta.
-    const paymentTarget = initialPerWorld <= 2
-        ? 1
-        : Math.min(5, Math.max(2, Math.floor(initialPerWorld * 0.6)));
-    const currentProblem = inventory[0];
-    const targetPosition = groundProblems.length <= 1 ? 145 : 35 + (groundIndex / (groundProblems.length - 1)) * 210;
-    const camera = Math.max(0, Math.min(200, position - 25));
-    const screenPosition = position - camera;
-    const platformPositions = [62, 118, 174, 230];
-
-    const jump = useCallback(() => {
-        if (paymentOpen || jumping || finished) return;
-        setOnPlatform(false); setJumping(true);
-        window.setTimeout(() => {
-            setJumping(false);
-            setPosition(current => {
-                if (platformPositions.some(platform => Math.abs(platform - current) < 12)) setOnPlatform(true);
-                return current;
-            });
-        }, 520);
-    }, [finished, jumping, paymentOpen]);
+function Run({ stage, path, onReach, onExit }: { stage: Stage; path: Trail; onReach: (stars: number) => void; onExit: () => void }) {
+    const [actor] = useState(newRunner);
+    const [frame, render] = useState(() => ({ ...actor }));
+    const [paused, pause] = useState(false);
+    const start = useRef(0);
+    const jump = () => leap(actor);
+    const turn = (direction: 1 | -1) => { actor.direction = direction; };
 
     useEffect(() => {
-        const onKey = (e: KeyboardEvent) => { if (e.key === 'ArrowLeft' || e.key === 'a') setDirection(-1); if (e.key === 'ArrowRight' || e.key === 'd') setDirection(1); if (e.key === 'ArrowUp' || e.key === ' ') jump(); };
-        window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey);
-    }, [jump]);
-
-    useEffect(() => {
-        if (paymentOpen || gateMessage || finished) return;
-        let frame = 0;
-        let previous = performance.now();
-        const animate = (now: number) => {
-            const delta = Math.min(32, now - previous);
-            previous = now;
-            setPosition(old => {
-            const next = old + direction * delta * 0.021;
-            if (next <= 3) { setDirection(1); return 3; }
-            if (!gateOpen && next >= 280) return 280;
-            return Math.min(296, next);
-            });
-            frame = window.requestAnimationFrame(animate);
+        function key(e: KeyboardEvent) {
+            if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+            if (e.code === 'KeyP') pause(p => !p);
+            if (paused) return;
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') actor.direction = -1;
+            else if (e.code === 'ArrowRight' || e.code === 'KeyD') actor.direction = 1;
+            else if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) leap(actor);
+            else return;
+            e.preventDefault();
+        }
+        const hide = () => { if (document.hidden) pause(true); };
+        window.addEventListener('keydown', key);
+        document.addEventListener('visibilitychange', hide);
+        return () => {
+            window.removeEventListener('keydown', key);
+            document.removeEventListener('visibilitychange', hide);
         };
-        frame = window.requestAnimationFrame(animate);
-        return () => window.cancelAnimationFrame(frame);
-    }, [direction, finished, gateMessage, gateOpen, paymentOpen]);
+    }, [paused, actor]);
 
     useEffect(() => {
-        if (onPlatform && !platformPositions.some(platform => Math.abs(platform - position) < 13)) setOnPlatform(false);
-    }, [onPlatform, position]);
+        if (paused) return;
+        let last = performance.now();
+        let id: number;
+        const tick = (now: number) => {
+            const r = actor;
+            const idle = r.blocked && !r.y;
+            advance(r, path, (now - last) / 1000);
+            last = now;
+            if (r.x >= path.finish) return onReach(r.stars.size);
+            if (!idle || !r.blocked) render({ ...r });
+            id = requestAnimationFrame(tick);
+        };
+        id = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(id);
+    }, [path, paused, onReach, actor]);
 
-    // Zbieranie iba vloží príklad do batoha. Počíta sa až pri prechode.
-    useEffect(() => {
-        if (groundIndex < groundProblems.length && Math.abs(position - targetPosition) <= 2.5) {
-            setInventory(old => [...old, groundProblems[groundIndex]]); setGroundIndex(i => i + 1);
-        }
-    }, [groundIndex, groundProblems, position, targetPosition]);
+    const ahead = approach(frame, path);
+    const distance = ahead && (frame.direction === 1 ? ahead.start-frame.x : frame.x-ahead.end);
+    const jumpNow = !frame.fall && !frame.vy && (frame.blocked ||
+        (distance !== undefined && !ahead?.spring && distance <= 54));
+    const tip = frame.fall ? (frame.fall.kind === 'warp' ? 'Teleport! Späť na štart.' : 'Čľup! Skús to znova.')
+        : frame.blocked && !ahead ? 'Preskoč peň!'
+        : jumpNow ? 'Teraz skoč!'
+        : ahead?.spring ? 'Hríb ťa odrazí sám!'
+        : ahead?.kind === 'warp' ? 'Pozor, teleport na štart!'
+        : ahead ? 'Skoč zo žltého pásika!'
+        : 'Dvojskok? Stlač Skok dvakrát!';
 
-    useEffect(() => {
-        if (groundIndex >= groundProblems.length && position >= 278 && !gateMessage && !paymentOpen && !gateOpen) {
-            if (inventory.length) { setPaymentOpen(true); setAnswer(''); setFeedback(''); }
-            else setGateMessage(`${guide}: Batoh je prázdny. Vráť sa po príklady.`);
-        }
-    }, [gateMessage, gateOpen, groundIndex, groundProblems.length, guide, inventory.length, paymentOpen, position]);
-
-    const submit = () => {
-        if (!currentProblem || !answer.trim() || feedback) return;
-        const userAnswer = Number(answer), correct = isAnswerCorrect(currentProblem, userAnswer);
-        const diagnosis = correct ? undefined : diagnoseAnswerDetailed(currentProblem, userAnswer);
-        const nextPaid = paid + (correct ? 1 : 0), left = inventory.slice(1);
-        setResults(old => [...old, { problem: currentProblem, userAnswer, correct, diagnosis: diagnosis?.message, diagnosisCode: diagnosis?.code, diagnosisTitle: diagnosis?.title }]);
-        setInventory(left); setPaid(nextPaid);
-        setFeedback(correct ? 'Správne! Jeden príklad je zaplatený.' : `Žetón sa minul. Správne bolo ${currentProblem.result}.`);
-        window.setTimeout(() => {
-            if (nextPaid >= paymentTarget) { setPaymentOpen(false); setGateOpen(true); setGateMessage(`${guide}: Ďakujem! Prechod je otvorený.`); }
-            else if (!left.length) { setPaymentOpen(false); setGateMessage(`${guide}: Máš ${nextPaid} z ${paymentTarget}. Nazbieraj ďalšie príklady.`); }
-            else { setAnswer(''); setFeedback(''); }
-        }, 800);
-    };
-
-    const continueGate = () => {
-        if (!gateOpen) {
-            const count = Math.max(2, paymentTarget - paid + 1); setGroundProblems(makeProblems(settings, count)); setGroundIndex(0); setPosition(5); setDirection(1); setGateMessage(''); return;
-        }
-        if (worldIndex + 1 >= worldCount) { setGateMessage(''); setFinished(true); return; }
-        setWorldIndex(i => i + 1); setGroundProblems(makeProblems(settings, initialPerWorld)); setGroundIndex(0); setPosition(5); setDirection(1); setPaid(0); setGateOpen(false); setGateMessage('');
-    };
-
-    if (finished) return <div className="platform-diploma"><div className="diploma-stars">★ ★ ★</div><Trophy size={72}/><div className="diploma-kicker">DIPLOM</div><h1>Matematik 1. úrovne</h1><p>Zvládol si všetky matematické svety. V batohu zostalo {inventory.length} príkladov.</p><button className="btn btn-primary" onClick={() => onComplete(results)}>Prevziať diplom</button></div>;
-
-    return <div className={`platform-session ${worldClass}`}>
-        <div className="platform-topbar"><button className="btn-sm" onClick={onExit}>← Odísť</button><div><strong>{name}</strong><small>Svet {worldIndex + 1} z {worldCount}</small></div><div className="platform-score"><Backpack size={16}/> {inventory.length}</div></div>
-        <div className="platform-scene" onPointerDown={event => { swipeStart.current = event.clientX; }} onPointerUp={event => { if (swipeStart.current !== null && Math.abs(event.clientX-swipeStart.current)>25) setDirection(event.clientX>swipeStart.current?1:-1); swipeStart.current=null; }}><div className="scene-sun"/><div className="scene-cloud cloud-one">☁</div><div className="scene-cloud cloud-two">☁</div><div className="scene-hills"/><div className="platform-ground"/>
-            {platformPositions.map((worldX,i) => <div key={worldX} className="floating-platform" style={{left:`${worldX-camera}%`,bottom:`${24+(i%2)*9}%`}}/>)}
-            {groundIndex < groundProblems.length && <motion.div className="math-collectible" style={{left:`${targetPosition-camera}%`}} animate={{y:[0,-8,0]}} transition={{repeat:Infinity,duration:1.2}}><span>{item}</span><b>?</b></motion.div>}
-            <div className={`platform-hero ${jumping?'is-jumping':''} ${onPlatform?'on-platform':''}`} style={{left:`${screenPosition}%`}}><RunnerFox jumping={jumping} onPlatform={onPlatform} direction={direction}/></div><div className={`platform-gate ${gateOpen?'gate-open':''}`} style={{left:`${285-camera}%`,right:'auto'}}><span>{gate}</span><b>{gateOpen?'VOĽNÉ':`${paid}/${paymentTarget}`}</b></div><div className="platform-guide" style={{left:`${272-camera}%`,right:'auto'}}><span>🧙</span><small>{guide}</small></div>
+    return <section className="expedition" data-paused={paused}>
+        <header>
+            <button onClick={onExit}>Odísť</button>
+            <strong>{path.name}<small>{worlds[stage.world].name} · {stage.gate + 1}/{stage.gates}</small></strong>
+            <button aria-label="Pauza" onClick={() => pause(true)}><Pause fill="currentColor"/></button>
+        </header>
+        <div className="platform-scene" data-blocked={frame.blocked && !frame.vy} data-jump={jumpNow} data-fall={frame.fall?.kind}
+            onPointerDown={e => { start.current = e.clientX; e.currentTarget.setPointerCapture(e.pointerId); }}
+            onPointerUp={e => {
+                const dx = e.clientX - start.current;
+                if (Math.abs(dx) > 30) turn(dx > 0 ? 1 : -1);
+                else jump();
+            }}>
+            <AdventureScene path={path} runner={frame} stage={stage}/>
+            <div className="trail-info">
+                <b><Backpack color="#78ffed"/>{frame.collected}/{stage.amount}</b>
+                <div><i style={{width: frame.x / path.finish * 100 + '%'}}/><Flag size={19} fill="#ff6862"/></div>
+                <b key={frame.stars.size}><Star fill="#ffcb23" color="#fff4af"/>{frame.stars.size}/{path.stars.length}</b>
+            </div>
+            <strong className="trail-tip">{tip}</strong>
         </div>
-        <div className="platform-hint">Bežíš {direction>0?'doprava →':'← doľava'} · potiahnutím zmeníš smer</div><div className="platform-controls platform-controls-runner"><button className="jump-button" onClick={jump}>SKOK</button></div>
-        <AnimatePresence>
-            {paymentOpen && currentProblem && <motion.div className="platform-modal-backdrop" initial={{opacity:0}} animate={{opacity:1}}><motion.div className="platform-quiz" initial={{scale:.8}} animate={{scale:1}}><div className="quiz-loot">{guide} potrebuje {paymentTarget} správnych príkladov</div><div className="payment-progress">Zaplatené: {paid}/{paymentTarget} · V batohu: {inventory.length}</div><div className={`quiz-expression ${currentProblem.kind === 'word_problem' || currentProblem.expression.length > 32 ? 'quiz-expression-long' : ''}`}>{currentProblem.expression.replace(/\*/g,'×').replace(/\//g,'÷')}</div><div className="quiz-answer">{answer||'?'}</div>{feedback?<div className={feedback.startsWith('Správne')?'quiz-correct':'quiz-wrong'}>{feedback}</div>:<><div className="platform-numberpad">{[1,2,3,4,5,6,7,8,9,0].map(n=><button key={n} onClick={()=>setAnswer(a=>`${a}${n}`)}>{n}</button>)}<button onClick={()=>setAnswer(a=>a.slice(0,-1))}><Delete size={20}/></button></div><button className="btn btn-primary w-full" onClick={submit}>Použiť príklad</button></>}</motion.div></motion.div>}
-            {gateMessage && <motion.div className="platform-modal-backdrop" initial={{opacity:0}} animate={{opacity:1}}><div className="platform-gate-card"><div className="gate-character">🧙 {gate}</div><h2>{gateOpen?'Prechod otvorený!':'Treba doplniť batoh'}</h2><p>{gateMessage}</p><button className="btn btn-primary w-full" onClick={continueGate}>{gateOpen?'Pokračovať':'Vrátiť sa po príklady'}</button></div></motion.div>}
-        </AnimatePresence>
+        <footer>
+            <button aria-label="Doľava" aria-pressed={frame.direction < 0} onClick={() => turn(-1)}><ArrowLeft/></button>
+            <button aria-label="Doprava" aria-pressed={frame.direction > 0} onClick={() => turn(1)}><ArrowRight/></button>
+            <button className="trail-action" onClick={jump}><ArrowUp/> Skok</button>
+        </footer>
+        {paused && <div className="trail-pause"><div className="trail-card">
+            <h2>Pauza</h2><p>Šípkami otočíš líšku. Ťukni na Skok alebo stlač medzerník. Dva skoky po sebe ťa dostanú vyššie.</p>
+            <p>Preskoč vodu aj fialový teleport. Voda ťa vráti na breh, teleport na štart tejto trasy. Hviezdy a batoh ti zostanú.</p>
+            <button className="trail-action" onClick={() => pause(false)}><Play/> Pokračovať</button>
+            <button onClick={onExit}>Odísť</button>
+        </div></div>}
+    </section>;
+}
+
+export default function PlatformAdventureSession({ settings, totalProblems, voice, praiseVoice, onComplete, onExit }: Props) {
+    const [stages] = useState(() => adventureStages(totalProblems));
+    const [paths] = useState(() => stages.map(s => trail(s, Math.floor(Math.random()*3))));
+    const [problems] = useState(() => settings.schoolTopics?.length
+        ? generateMixedSchoolSeries(settings, totalProblems)
+        : Array.from({ length: totalProblems }, () => generateProblem(settings)));
+    const [index, setIndex] = useState(0);
+    const [phase, setPhase] = useState<'run' | 'quiz' | 'reward'>('run');
+    const [results, setResults] = useState<TrainingResult[]>([]);
+    const [stars, setStars] = useState(0);
+    const stage = stages[index];
+    const world = worlds[stage.world];
+    const batch = useMemo(() => problems.slice(stage.offset, stage.offset + stage.amount), [problems, stage]);
+    const next = stages[index + 1];
+
+    if (phase === 'run') return <Run stage={stage} path={paths[index]} onExit={onExit} onReach={earned => {
+        setStars(s => s + earned);
+        setPhase('quiz');
+    }}/>;
+    if (phase === 'quiz') return <>
+        <div className="trail-quiz">{world.animal} {world.guide} · Odomkni bránu!</div>
+        <GameSession settings={settings} initialProblems={batch} totalProblems={batch.length}
+            voice={voice} praiseVoice={praiseVoice} onExit={onExit}
+            onComplete={items => { setResults([...results, ...items]); setPhase('reward'); }}/>
+    </>;
+
+    const available = paths.slice(0, index + 1).reduce((sum, path) => sum + path.stars.length, 0);
+    const medals = stars === available ? 3 : stars >= available / 2 ? 2 : 1;
+    return <div className="trail-card">
+        <span>{next ? world.animal : <Trophy size={72} color="#ffdc58"/>}</span>
+        <h2>{next ? 'Brána je otvorená!' : 'Diplom za výpravu'}</h2>
+        <p>Vyriešené príklady <b>{results.length} z {totalProblems}</b></p>
+        <div className="trail-medal">
+            {[1,2,3].map(n => <Star key={n} size={n === 2 ? 52 : 38}
+                color={n <= medals ? '#fff1aa' : '#6881af'} fill={n <= medals ? '#ffbd21' : '#162448'}/>)}
+        </div>
+        <strong>{['', 'Objaviteľ', 'Lovec hviezd', 'Majster skokov'][medals]}</strong>
+        <p>Hviezdy na výprave <b>{stars} z {available}</b></p>
+        {next ? <button className="trail-action" onClick={() => { setIndex(index + 1); setPhase('run'); }}>
+            {next.world === stage.world ? 'K ďalšej bráne' : worlds[next.world].name} <ArrowRight/>
+        </button> : <button className="trail-action" onClick={() => onComplete(results)}>Prevziať diplom</button>}
     </div>;
-};
-export default PlatformAdventureSession;
+}

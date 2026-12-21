@@ -23,7 +23,13 @@ const settings: Constraints = {
     schoolTopics: ['word_problem'],
 };
 
-test('grade 4 word problems include Komparo-inspired templates', () => {
+test('grade 4 word problems include Komparo-inspired templates', (t) => {
+    // Replay the same sample on every run. Node restores Math.random after this test.
+    let seed = 42;
+    t.mock.method(Math, 'random', () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 2 ** 32;
+    });
     const problems = Array.from({ length: 160 }, () => generateProblem(settings));
     const expressions = problems.map(problem => problem.expression);
 

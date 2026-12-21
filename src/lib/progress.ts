@@ -1,3 +1,5 @@
+import { createFollowUpProblem } from './adaptivePractice';
+import { bridgePractice } from './learning';
 import { generateLatticeProblems, INDIAN_MULTIPLICATION_TOPIC, latticePairKey } from './indianMultiplication';
 import type { ErrorDiagnosisCode, Problem, Profile, ProfileProgress, TrainingResult } from './types';
 import { getDiagnosisLabel, getProblemTopic } from './explanations';
@@ -71,7 +73,8 @@ const getSpecificProgressTopics = (problem: Problem): string[] => {
     return [];
 };
 
-export const updateProfileProgress = (profile: Profile, results: TrainingResult[]): Profile => {
+export const updateProfileProgress = (profile: Profile, results: TrainingResult[], seriesId = uniqueId()): Profile => {
+    if (profile.progress?.sessionHistory?.some(item => item.id === seriesId)) return profile;
     const now = new Date().toISOString();
     const progress = profile.progress ?? emptyProgress();
     const topics = { ...progress.topics };
@@ -125,9 +128,20 @@ export const updateProfileProgress = (profile: Profile, results: TrainingResult[
     const sessionStreak = computeBestStreak(results);
     const previousBestStreak = progress.bestStreak ?? 0;
     const previousTotalStars = progress.totalStars ?? 0;
+    const previous = progress.sessionHistory?.[0];
+    const badges: string[] = [];
+    if (results.some(r => r.correct && r.mistakes)) badges.push('💪 Nevzdávam sa');
+    if (results.some(r => r.correct && r.support === 'hint')) badges.push('🧠 Múdra hlavička');
+    if (results.length >= 5 && results.every(r => {
+        const m = getProblemMetadata(r.problem);
+        return r.support === 'independent' && m?.type === 'multiplication' && m.left <= 10 && m.right <= 10;
+    })) badges.push('🏅 Majster násobilky');
+    if (previous && results.filter(r => r.correct).length * previous.totalProblems > previous.correctProblems * results.length)
+        badges.push('🏆 Lepšia úspešnosť ako minule');
+    if (sessionStreak >= 3) badges.push('🔥 Séria');
     const sessionHistory = [
         {
-            id: uniqueId(),
+            id: seriesId,
             completedAt: now,
             totalProblems: results.length,
             correctProblems: results.filter(result => result.correct).length,
@@ -140,6 +154,8 @@ export const updateProfileProgress = (profile: Profile, results: TrainingResult[
         ...profile,
         progress: {
             topics,
+            badges: [...new Set([...(progress.badges ?? []), ...badges])],
+            lastBadges: badges,
             errorDiagnoses,
             sessionsCompleted: progress.sessionsCompleted + 1,
             lastSessionAt: now,
@@ -575,10 +591,22 @@ const recommendedForDiagnosis = (code: ErrorDiagnosisCode): Problem[] => {
 export const createRecommendedProblemsForTopic = (topic: string, limit = 8): Problem[] =>
     recommendedForTopic(topic).slice(0, limit);
 
+function targetedPractice(results: TrainingResult[]) {
+    return results.flatMap(r => {
+        if (r.support !== 'solution' && (r.mistakes ?? 0) < 2 && r.correct) return [];
+        const sequence = bridgePractice(r.problem);
+        if (sequence.length) return sequence;
+        if (r.support !== 'solution') return [];
+        const similar = createFollowUpProblem(r.problem);
+        return similar ? [similar] : [];
+    });
+}
+
 export const createRecommendedProblemsFromProgress = (progress?: ProfileProgress, limit = 10): Problem[] => {
     const weakestTopics = getWeakestProgressTopics(progress, 4);
     const commonDiagnoses = getMostCommonErrorDiagnoses(progress, 3);
     const recommended = [
+        ...targetedPractice(progress?.sessionHistory?.[0]?.results ?? []),
         ...commonDiagnoses.flatMap(item => recommendedForDiagnosis(item.code)),
         ...weakestTopics.flatMap(item => recommendedForTopic(item.topic)),
     ];
@@ -617,6 +645,7 @@ export const createRecommendedProblemsFromRecentAndProgress = (
     const topics = [...recentTopics, ...progressTopics.filter(topic => !recentTopics.includes(topic))];
 
     return uniqueProblems([
+        ...targetedPractice(results),
         ...diagnoses.flatMap(code => recommendedForDiagnosis(code)),
         ...topics.flatMap(topic => recommendedForTopic(topic)),
     ]).slice(0, limit);

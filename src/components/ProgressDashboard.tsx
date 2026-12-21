@@ -1,3 +1,4 @@
+import { supportLabels } from '../lib/learning';
 import React from 'react';
 import { ArrowLeft, Play, RotateCcw, Star, Flame } from 'lucide-react';
 import type { Profile } from '../lib/types';
@@ -175,7 +176,7 @@ const ProgressDashboard: React.FC<Props> = ({ profile, onBack, onPracticeTopic, 
                                                 <div>
                                                     <div style={{ fontWeight: 800 }}>{result.problem.expression}</div>
                                                     <div style={{ color: '#cbd5e1', fontSize: '0.9rem' }}>
-                                                        Odpoveď: {String(result.userAnswer)}
+                                                        Odpoveď: {String(result.userAnswer)} {result.support && <span> · {supportLabels[result.support]}</span>}
                                                     </div>
                                                 </div>
                                                 <div style={{ fontWeight: 900, color: result.correct ? '#22c55e' : '#f87171' }}>

@@ -1,0 +1,1438 @@
+# Matematik – Matematický expres
+
+## 1. Cieľ projektu
+
+Do existujúcej aplikácie Matematik (https://github.com/singerko/matematik) implementuj nový herný modul s pracovným názvom **Matematický expres**.
+
+Ide o dlhodobú vzdelávaciu strategickú hru inšpirovanú hernými mechanizmami Train Conductor World, avšak s vlastnou grafikou, implementáciou, ekonomikou a pravidlami.
+
+Hlavným cieľom je motivovať deti k pravidelnému precvičovaniu matematiky počas celého školského roka.
+
+Dieťa riešením matematických príkladov získava herné peniaze, za ktoré nakupuje koľajnice, buduje železničnú sieť, prepája mestá, nakupuje vlaky a plní matematické zákazky.
+
+Hra nemá nahradiť existujúce matematické cvičenia, ale vytvoriť nad nimi motivačnú a zábavnú vrstvu.
+
+## 2. Analýza existujúcej aplikácie
+
+Pred implementáciou analyzuj celý existujúci projekt:
+
+- Architektúru frontendu a backendu.
+- Existujúci dátový model.
+- Používateľské účty a profily detí.
+- Nastavenia jednotlivých ročníkov.
+- Evidenciu sprístupnených matematických tém.
+- Generátory matematických príkladov.
+- Vyhodnocovanie správnosti odpovedí.
+- Evidenciu výsledkov a štatistík.
+- Existujúce grafické komponenty.
+- Mechanizmus ukladania používateľských údajov.
+- Existujúce automatizované testy.
+- Pravidlá projektu uvedené v AGENTS.md, pokiaľ existuje.
+
+Maximálne využívaj existujúcu funkcionalitu. Nevytváraj duplicitné generátory matematických príkladov.
+
+Zachovaj kompatibilitu so všetkými existujúcimi funkciami aplikácie a používateľskými údajmi.
+
+Pred implementáciou vytvor technický návrh, dátový model a implementačný plán. Následne pokračuj implementáciou po funkčných etapách.
+
+## 3. Základný herný cyklus
+
+1. Dieťa rieši bežné matematické cvičenia.
+2. Za správne vyriešené príklady získava herné mince.
+3. Za mince nakupuje stavebné dieliky a vlaky.
+4. Buduje železničné spojenia medzi mestami.
+5. Prijíma matematické zákazky.
+6. Vysiela vlaky do cieľových miest.
+7. Po príchode vlaku rieši matematické príklady.
+8. Za splnené zákazky získava vyššie odmeny.
+9. Modernizuje železničnú sieť a vlaky.
+10. Po sprístupnení ďalšieho učiva rozširuje svoj svet.
+
+Tento cyklus musí zostať zaujímavý počas celého školského roka.
+
+## 4. Herný svet
+
+Každý školský ročník má samostatnú mapu.
+
+Mapa obsahuje:
+
+- Mestá a dediny.
+- Roviny.
+- Lesy.
+- Rieky.
+- Jazerá.
+- Kopce a hory.
+- Železničné stanice.
+- Železničné trate.
+- Mosty.
+- Tunely.
+
+Vyššie ročníky majú väčšiu mapu, viac miest a komplexnejšiu železničnú sieť.
+
+Mapa musí podporovať:
+
+- Posúvanie.
+- Približovanie a vzďaľovanie.
+- Dotykové ovládanie.
+- Ovládanie myšou.
+- Výber stavebných polí.
+- Zobrazenie detailov miest.
+- Zobrazenie detailov železničných tratí.
+- Animovaný pohyb vlakov.
+- Zvýraznenie dostupných stavebných možností.
+- Zvýraznenie trasy vybraného vlaku.
+
+Preferuj izometrickú alebo štylizovanú 2D grafiku s originálnym vizuálnym štýlom.
+
+Použi technológiu vhodnú pre existujúcu architektúru aplikácie, napríklad SVG alebo HTML5 Canvas. Nezavádzaj samostatný herný engine, pokiaľ na to neexistuje zásadný technický dôvod.
+
+Hra musí fungovať na počítači, tablete aj mobilnom telefóne.
+
+### 4.1 Generovanie mapy
+
+Mapa môže byť procedurálne generovaná pomocou deterministického seedu.
+
+Musí však byť garantované, že:
+
+- Všetky mestá je možné prepojiť.
+- Existuje realizovateľná trasa aj pri použití základných koľajníc, prípadne dostupných základných mostov.
+- Pokročilé stavby umožňujú efektívnejšie alternatívne trasy.
+- Žiadne mesto nie je trvalo nedostupné.
+- Rozširovanie mapy nemení už postavené trate.
+- Nové mestá nekolidujú s existujúcimi stavbami.
+- Mapa je po opätovnom načítaní identická.
+
+Generovanie mapy nesmie vyžadovať AI ani externé platené služby.
+
+## 5. Prepojenie miest s matematickým učivom
+
+Každé tematické mesto reprezentuje konkrétnu matematickú tému alebo logickú skupinu príbuzných tém.
+
+Príklady názvov:
+
+- Sčítanovo.
+- Odčítanovo.
+- Násobilkovo.
+- Delenice.
+- Jednotkovo.
+- Geometria.
+- Zlomkovce.
+- Slovníkov.
+- Rovnicovo.
+- Desatinná Dolina.
+
+Ide iba o príklady. Skutočné mestá musia vychádzať z tém implementovaných v aplikácii pre príslušný ročník.
+
+Každé mesto musí mať stabilné interné ID a väzbu na existujúce identifikátory matematických tém.
+
+Názov mesta môže dieťa zmeniť, ale jeho väzba na matematické učivo zostáva nezmenená.
+
+### 5.1 Sprístupňovanie miest
+
+Dostupnosť tematických miest riadi existujúci mechanizmus sprístupňovania učiva rodičom.
+
+Počas školského roka môže do aplikácie pribudnúť aj téma, ktorá pri založení sveta ešte neexistovala. Po zaradení do učiva príslušného ročníka sa objaví v rodičovskom výbere ako nezaškrtnutá. Každá takto doplnená téma dostane pri prvom zaškrtnutí vlastné mesto, aj keď je príbuzná už dostupnej téme.
+
+Ak rodič zaškrtne novú matematickú tému a uloží výber:
+
+- Na mape sa odhalí pripravené mesto alebo sa vygeneruje nové. Ak chýba vhodné voľné miesto, mapa sa rozšíri na okraji tak, aby dieťa mohlo postaviť trať zo svojej siete aj so základnými dielikmi.
+- Pôvodná krajina, mestá, trate, rozbehnuté jazdy a postup dieťaťa zostanú zachované.
+- Dieťa dostane informáciu o novom meste.
+- Sprístupní sa možnosť vybudovať k mestu železničnú trať.
+- Mesto začne ponúkať matematické zákazky až po splnení podmienok ich dostupnosti.
+
+Dieťa nesmie dostať zákazku z učiva, ktoré rodič ešte nesprístupnil.
+
+Ak rodič tému opätovne deaktivuje, zachovaj mesto, jeho rozvoj aj postavenú infraštruktúru, ale dočasne deaktivuj príslušné matematické zákazky.
+
+Pri opätovnom zaškrtnutí sa obnovia zákazky v tom istom meste. Opakované uloženie nastavení ani načítanie sveta nesmie vytvoriť duplicitné mesto.
+
+### 5.2 Zákaz prieskumných vlakov
+
+Neimplementuj prieskumné vlaky ani mechanizmus odhaľovania mapy jazdou vlaku.
+
+Vlaky môžu jazdiť výhradne po existujúcich, súvislých a prejazdných železničných tratiach.
+
+Odhaľovanie nových tematických oblastí je viazané na sprístupňovanie učiva rodičom, nie na jazdu vlaku.
+
+### 5.3 Zmena ročníka
+
+Pri zmene školského ročníka:
+
+- Vytvor nový samostatný herný svet.
+- Použi matematické témy nového ročníka.
+- Zachovaj predchádzajúce svety.
+- Zachovaj ich mestá, vlaky, trate, peniaze a úspechy.
+- Umožni dieťaťu navštíviť starší svet a opakovať si učivo.
+
+Jednotlivé ročníky majú samostatnú ekonomiku. Majetok sa automaticky neprenáša do nového ročníka.
+
+## 6. Začiatok hry
+
+Nový hráč dostane:
+
+- Jedno domovské mesto.
+- Jeden základný parný vlak.
+- Malé množstvo herných mincí.
+- Niekoľko základných drevených koľajníc.
+- Jednoduchú úvodnú zákazku.
+- Krátky interaktívny tutoriál.
+
+Domovské mesto môže byť neutrálnym železničným centrom bez väzby na konkrétnu matematickú tému.
+
+Dieťa musí byť schopné postaviť prvé železničné spojenie a splniť prvú zákazku počas prvého hrania.
+
+Úvod nesmie byť príliš zdĺhavý.
+
+## 7. Herná mena
+
+Používaj jednu základnú hernú menu – mince.
+
+Mince sa získavajú:
+
+- Riešením bežných matematických príkladov.
+- Plnením denných zákaziek.
+- Plnením týždenných zákaziek.
+- Plnením špeciálnych matematických misií.
+- Obmedzenými príjmami z fungujúcej železničnej siete.
+- Dosiahnutím významných herných míľnikov.
+
+Mince sa používajú na:
+
+- Nákup koľajníc.
+- Nákup mostov a tunelov.
+- Modernizáciu existujúcich tratí.
+- Nákup vlakov.
+- Modernizáciu vlakov.
+- Rozvoj železničných staníc.
+- Nákup voliteľných dekorácií.
+
+Nepoužívaj prémiovú menu kupovanú za skutočné peniaze.
+
+### 7.1 Odmeny za matematiku
+
+Každý oprávnený správne vyriešený príklad prináša odmenu.
+
+Výška odmeny môže závisieť od:
+
+- Náročnosti príkladu.
+- Typu matematickej úlohy.
+- Počtu krokov potrebných na vyriešenie.
+- Toho, či ide o bežné cvičenie alebo špeciálnu zákazku.
+
+Neodmeňuj primárne rýchlosť odpovede.
+
+Dieťa nesmie stratiť mince za nesprávnu odpoveď.
+
+Pri nesprávnej odpovedi musí dostať možnosť príklad opraviť.
+
+Opakované odoslanie výsledku toho istého príkladu nesmie umožniť viacnásobné získanie odmeny.
+
+Zabezpeč, aby opakované riešenie najjednoduchších príkladov nebolo výrazne výhodnejšie ako precvičovanie aktuálneho učiva.
+
+Nezablokuj však bežné matematické cvičenia ani po dosiahnutí prípadného denného limitu herných odmien.
+
+## 8. Železničné trate
+
+Železničná sieť sa buduje z jednotlivých stavebných dielikov.
+
+Podporované geometrické typy:
+
+- Rovné koľajnice.
+- Zákruty.
+- Odbočky.
+- Križovatky.
+- Mosty.
+- Tunely.
+
+Dieliky musí byť možné otáčať a umiestňovať na kompatibilné stavebné polia.
+
+### 8.1 Materiály koľajníc
+
+Počiatočné pracovné hodnoty:
+
+| Materiál | Cena dielika | Čas prejazdu |
+|---|---:|---:|
+| Drevené | 50 mincí | 30 minút |
+| Železné | 150 mincí | 15 minút |
+| Oceľové | 400 mincí | 5 minút |
+| Moderné | 1 000 mincí | 2 minúty |
+| Vysokorýchlostné | 2 500 mincí | 30 sekúnd |
+
+Tieto hodnoty sú orientačné. Všetky musia byť konfigurovateľné a následne vyvážené simuláciou hernej ekonomiky.
+
+### 8.2 Stavebné pravidlá
+
+- Koľajnice musia rešpektovať terén.
+- Rieky je možné prekonať mostom.
+- Hory je možné obísť alebo prekonať tunelom.
+- Lacnejšie trasy môžu byť dlhšie.
+- Drahšie stavby môžu vytvárať výrazne kratšie spojenia.
+- Neúplné železničné trate nie sú prejazdné.
+- Mesto musí byť pripojené k funkčnej železničnej sieti, aby ho mohol navštíviť vlak.
+- Koľajnice je možné kombinovať bez ohľadu na materiál, pokiaľ sú geometricky kompatibilné.
+
+Dieťa musí pred potvrdením stavby vidieť jej cenu.
+
+### 8.3 Modernizácia
+
+Existujúcu koľajnicu je možné nahradiť kvalitnejšou bez nutnosti znovu budovať celú trasu.
+
+Pri modernizácii:
+
+- Zachovaj geometriu pôvodného dielika.
+- Zohľadni zostatkovú hodnotu pôvodnej koľajnice.
+- Zobraz cenu modernizácie.
+- Zobraz očakávanú úsporu cestovného času.
+
+Nepovoľ odstránenie alebo zmenu koľajnice spôsobom, ktorý by zneplatnil trasu už cestujúceho vlaku.
+
+## 9. Vlaky
+
+Každý vlak má:
+
+- Jedinečné ID.
+- Názov.
+- Typ.
+- Rýchlosť.
+- Kapacitu.
+- Aktuálnu polohu.
+- Stav.
+- Aktuálnu trasu.
+- Priradenú zákazku.
+- Čas odchodu.
+- Očakávaný čas príchodu.
+
+Typy vlakov:
+
+- Parný vlak.
+- Dieselový vlak.
+- Elektrický vlak.
+- Expresný vlak.
+- Vysokorýchlostný vlak.
+- Nákladný vlak.
+- Špeciálne tematické vlaky.
+
+Rýchlejší vlak môže skracovať čas cestovania, ale nemôže prekročiť maximálnu rýchlosť povolenú kvalitou koľajníc.
+
+Dieťa môže postupne vlastniť viac vlakov a plniť viacero zákaziek súčasne.
+
+Každý vlak môže mať v jednom okamihu iba jednu aktívnu jazdu.
+
+Vlaky sa nesmú teleportovať medzi mestami.
+
+### 9.1 Výpočet trasy
+
+Železničnú sieť reprezentuj ako graf.
+
+Na vyhľadávanie najrýchlejšej prejazdnej trasy použi vhodný algoritmus, napríklad Dijkstra alebo A*.
+
+Cena hrany grafu musí zohľadňovať:
+
+- Dĺžku úseku.
+- Materiál koľajnice.
+- Maximálnu rýchlosť trate.
+- Rýchlosť konkrétneho vlaku.
+- Prípadné ďalšie vlastnosti úseku.
+
+Preferuj najrýchlejšiu trasu, nie nevyhnutne geometricky najkratšiu.
+
+### 9.2 Reálny čas
+
+Cestovanie prebieha v reálnom čase aj pri vypnutej aplikácii.
+
+Cesta môže na začiatku hry trvať napríklad päť hodín.
+
+Modernizáciou tratí a vlakov môže dieťa cestovný čas výrazne skrátiť.
+
+Pred odoslaním vlaku zobraz:
+
+- Cieľové mesto.
+- Vybranú trasu.
+- Odhadovaný čas cestovania.
+- Očakávaný čas príchodu.
+- Príslušnú zákazku a odmenu.
+
+Na implementáciu cestovania nepoužívaj permanentne bežiace časovače pre každý vlak.
+
+Ukladaj časové údaje a stav vypočítaj podľa aktuálneho času pri načítaní aplikácie.
+
+Pokiaľ aplikácia používa backend, preferuj autoritatívny serverový čas.
+
+Po príchode vlak čaká v cieľovom meste. Dieťa nemusí byť prihlásené v presnom čase jeho príchodu.
+
+## 10. Matematické zákazky
+
+Zákazky sú hlavným zdrojom vyšších herných príjmov.
+
+Príklad:
+
+- Cieľ: Násobilkovo.
+- Úloha: vyriešiť tri príklady na násobenie.
+- Odmena: 150 mincí.
+
+Postup:
+
+1. Dieťa prijme zákazku.
+2. Vyberie dostupný vlak.
+3. Vlak vycestuje do cieľového mesta.
+4. Po príchode sa sprístupní matematická úloha.
+5. Dieťa vyrieši požadované príklady.
+6. Získa odmenu.
+7. Vlak zostane v cieľovom meste a môže pokračovať ďalšou zákazkou.
+
+Zákazka nesmie vyžadovať matematickú tému, ktorá nie je sprístupnená rodičom.
+
+Príklady musia generovať existujúce matematické generátory aplikácie.
+
+### 10.1 Denné zákazky
+
+Každý deň vygeneruj niekoľko voliteľných zákaziek.
+
+Príklady:
+
+- Vyrieš tri príklady na násobenie.
+- Vyrieš päť príkladov na delenie.
+- Navštív dve mestá a v každom vyrieš matematickú úlohu.
+- Precvič si prevody jednotiek.
+- Vyrieš tri slovné úlohy.
+
+Počet príkladov a náročnosť musia zodpovedať ročníku dieťaťa.
+
+Denné zákazky sú ponuky, nie povinnosti.
+
+Prijatá zákazka nesmie zaniknúť iba preto, že počas cestovania vlaku nastal nový deň.
+
+### 10.2 Týždenné zákazky
+
+Týždenné zákazky sú rozsiahlejšie a poskytujú vyššie odmeny.
+
+Môžu vyžadovať:
+
+- Návštevu viacerých miest.
+- Precvičenie viacerých matematických tém.
+- Vyriešenie väčšieho počtu príkladov.
+- Vybudovanie železničného spojenia.
+- Modernizáciu konkrétnej trate.
+
+### 10.3 Viacetapové zákazky
+
+Podporuj zákazky zložené z viacerých krokov.
+
+Príklad:
+
+1. Navštív Sčítanovo a vyrieš tri príklady.
+2. Pokračuj do Násobilkova a vyrieš päť príkladov.
+3. Pokračuj do Deleníc a vyrieš tri príklady.
+4. Získaj spoločnú odmenu.
+
+Dieťa musí vidieť postup plnenia jednotlivých etáp.
+
+### 10.4 Tematické zákazky
+
+Matematické príklady môžu byť tematicky prepojené so železnicou.
+
+Príklady:
+
+- Vlak má osem vagónov. V každom je sedem cestujúcich. Koľko cestujúcich prepravuje?
+- Do jedného vagóna sa zmestí deväť kmeňov. Koľko vagónov potrebujeme na prepravu 72 kmeňov?
+- Vlak vyrazil o 8:15 a cesta trvá 45 minút. Kedy príde?
+
+Používaj ich iba vtedy, ak zodpovedajú sprístupnenému učivu.
+
+## 11. Adaptívne precvičovanie
+
+Využi existujúce štatistiky matematických výsledkov.
+
+Generátor zákaziek by mal uprednostňovať:
+
+- Témy, v ktorých dieťa robí viac chýb.
+- Témy, ktoré dieťa dlhšie neprecvičovalo.
+- Nedávno sprístupnené učivo.
+- Pravidelné opakovanie staršieho učiva.
+
+Príklad:
+
+Ak dieťa robí chyby pri násobení siedmimi, vytvor špeciálnu zákazku do Násobilkova, ktorá obsahuje viac príkladov z tejto oblasti.
+
+Ak dieťa dlhšie neprecvičovalo delenie, môže dostať zákazku do Deleníc s bonusovou odmenou.
+
+Implementuj jednoduchý, vysvetliteľný algoritmus adaptívneho učenia. Nie je potrebné používať LLM.
+
+Dieťaťu nezobrazuj negatívne hodnotenia typu „v tomto si slabý“. Používaj pozitívnu motiváciu.
+
+## 12. Rozvoj miest
+
+Každé tematické mesto má vlastnú úroveň rozvoja.
+
+Pracovné úrovne:
+
+1. Osada.
+2. Dedina.
+3. Malé mesto.
+4. Veľké mesto.
+5. Metropola.
+
+Rozvoj mesta závisí najmä od:
+
+- Počtu úspešne vyriešených matematických príkladov.
+- Rozmanitosti precvičených úloh.
+- Splnených zákaziek.
+- Dlhodobého precvičovania danej témy.
+
+S rastúcou úrovňou sa vizuálne mení vzhľad mesta.
+
+Môžu pribúdať:
+
+- Domy.
+- Väčšie budovy.
+- Parky.
+- Železničné stanice.
+- Sklady.
+- Továrne.
+- Dekorácie.
+
+Mesto nesmie degradovať, ak ho dieťa dlhšie nenavštívi.
+
+Rozvoj mesta má predstavovať viditeľný výsledok učenia.
+
+## 13. Pasívne príjmy
+
+Fungujúca železničná sieť môže generovať malé pasívne príjmy.
+
+Príjmy môžu závisieť od:
+
+- Počtu prepojených miest.
+- Úrovne miest.
+- Kvality železničných tratí.
+- Rozvoja staníc.
+
+Pasívne príjmy musia zostať doplnkom k matematickým cvičeniam.
+
+Nesmie vzniknúť situácia, že dieťa prestane počítať a dokáže dokončiť hru iba čakaním na pasívne príjmy.
+
+Zároveň nesmie byť potrebné pravidelne sa prihlasovať len preto, aby dieťa vybralo príjem.
+
+## 14. Mosty, tunely a stanice
+
+Mosty a tunely predstavujú dlhodobejšie investície.
+
+Ich výhody:
+
+- Skrátenie trasy.
+- Prekonanie prírodných prekážok.
+- Zníženie cestovného času.
+- Vytvorenie efektívnejšej železničnej siete.
+
+Stanice môžu mať viac úrovní.
+
+Vyššie úrovne staníc môžu umožniť:
+
+- Viac súčasne odstavených vlakov.
+- Vyššie pasívne príjmy.
+- Rozsiahlejšie zákazky.
+- Vizuálne vylepšenia mesta.
+
+Základná stanica nesmie dieťaťu brániť v precvičovaní dostupného učiva mimo hry.
+
+## 15. Špeciálne udalosti
+
+Podporuj tematické udalosti počas školského roka.
+
+Príklady:
+
+- Vianočný expres.
+- Veľkonočný vlak.
+- Zimná expedícia.
+- Jarné zásobovanie miest.
+- Záverečná júnová expedícia.
+
+Udalosti môžu poskytovať:
+
+- Špeciálne zákazky.
+- Tematické vlaky.
+- Dekorácie.
+- Bonusové mince.
+- Pamätné úspechy.
+
+Udalosti nesmú vytvárať stres z toho, že dieťa musí hrať v presnom čase.
+
+Neúčasť na udalosti nesmie znevýhodniť základný herný progres.
+
+## 16. Záverečná expedícia
+
+Na konci školského roka sprístupni rozsiahlu záverečnú expedíciu.
+
+Dieťa postupne navštívi viacero tematických miest a precvičí si učivo celého ročníka.
+
+Za dokončenie expedície môže získať:
+
+- Špeciálny vlak.
+- Pamätnú trofej.
+- Diplom.
+- Záznam v sieni slávy.
+
+Expedícia musí používať iba učivo, ktoré bolo dieťaťu sprístupnené.
+
+## 17. Sieň slávy
+
+Vytvor prehľad dlhodobých výsledkov.
+
+Eviduj napríklad:
+
+- Dokončené ročníky.
+- Počet správne vyriešených príkladov.
+- Počet prepojených miest.
+- Dĺžku železničnej siete.
+- Počet dokončených zákaziek.
+- Počet modernizovaných tratí.
+- Získané vlaky.
+- Dosiahnuté úrovne miest.
+- Dokončené expedície.
+- Historické mapy.
+
+Úspechy majú byť osobné. Nevytváraj verejné rebríčky detí.
+
+## 18. Herná ekonomika a vyváženie
+
+Hra je navrhnutá na obdobie od septembra do júna.
+
+Predpokladaj približne:
+
+- 180 školských dní.
+- 10 až 15 minút aktívneho počítania denne.
+- Rôznu frekvenciu hrania.
+- Postupné sprístupňovanie učiva počas roka.
+
+Dieťa musí dosahovať pravidelné menšie úspechy, ale kompletné vybudovanie a modernizácia siete majú predstavovať dlhodobý cieľ.
+
+Orientačný progres:
+
+| Obdobie | Očakávaný rozvoj |
+|---|---:|
+| September | 5 % |
+| Október | 12 % |
+| November | 22 % |
+| December | 32 % |
+| Január | 43 % |
+| Február | 55 % |
+| Marec | 67 % |
+| Apríl | 79 % |
+| Máj | 90 % |
+| Jún | 100 % |
+
+Ide o orientačný cieľ, nie pevné časové uzamykanie herného progresu.
+
+### 18.1 Konfigurácia ekonomiky
+
+Všetky ekonomické parametre musia byť oddelené od aplikačnej logiky.
+
+Konfigurovateľné majú byť:
+
+- Odmeny za matematické príklady.
+- Odmeny za zákazky.
+- Ceny koľajníc.
+- Ceny mostov a tunelov.
+- Ceny vlakov.
+- Rýchlosti vlakov.
+- Časy prejazdu koľajnicami.
+- Pasívne príjmy.
+- Podmienky rozvoja miest.
+- Počty denných a týždenných zákaziek.
+- Veľkosť mapy.
+- Počet miest.
+- Tempo herného progresu.
+
+Nevkladaj tieto hodnoty ako konštanty roztrúsené po zdrojovom kóde.
+
+### 18.2 Simulátor ekonomiky
+
+Vytvor samostatný automatizovaný simulátor hernej ekonomiky.
+
+Simulátor musí byť spustiteľný bez grafického rozhrania.
+
+Simuluj minimálne nasledujúce typy hráčov:
+
+- Príležitostný: 5 príkladov denne.
+- Bežný: 15 príkladov denne.
+- Aktívny: 30 príkladov denne.
+- Veľmi aktívny: 60 príkladov denne.
+
+Simuluj aj:
+
+- Nepravidelné hranie.
+- Prázdniny.
+- Vynechané dni.
+- Rôzne termíny sprístupňovania učiva.
+- Rôzne stratégie nakupovania.
+- Hráča preferujúceho nové trate.
+- Hráča preferujúceho modernizáciu.
+- Hráča preferujúceho nákup vlakov.
+
+Výstup simulácie musí obsahovať:
+
+- Denný a mesačný príjem.
+- Výdavky.
+- Zostatok mincí.
+- Počet prepojených miest.
+- Počet zakúpených koľajníc.
+- Priemerný cestovný čas.
+- Počet dokončených zákaziek.
+- Počet vlakov.
+- Úroveň modernizácie siete.
+- Približný čas potrebný na dokončenie herného sveta.
+
+Použi deterministický seed, aby bolo možné výsledky reprodukovať.
+
+Na základe výsledkov uprav počiatočné ekonomické parametre.
+
+Over, že bežný hráč dokáže pri primeranom sprístupňovaní učiva dokončiť hlavné ciele približne za jeden školský rok.
+
+Hra nesmie vyžadovať neprimerané množstvo matematických príkladov denne.
+
+## 19. Rodičovské nastavenia
+
+Rodič musí mať možnosť:
+
+- Zapnúť alebo vypnúť herný modul.
+- Sprístupňovať matematické témy existujúcim mechanizmom.
+- Nastaviť tempo herného progresu.
+- Nastaviť odporúčaný denný počet príkladov.
+- Zobraziť matematické výsledky.
+- Zobraziť stav železničného sveta.
+- Zobraziť históriu odmien.
+- Zobraziť najčastejšie matematické chyby.
+- Zobraziť odporúčané témy na opakovanie.
+
+Tempo hry môže mať napríklad tri prednastavené režimy:
+
+- Pokojné.
+- Štandardné.
+- Rýchle.
+
+Zmena tempa nesmie znehodnotiť už získaný majetok.
+
+## 20. Používateľské rozhranie
+
+V hlavnej navigácii aplikácie pridaj položku Matematický expres.
+
+Hlavná herná obrazovka obsahuje:
+
+- Interaktívnu mapu.
+- Aktuálny počet mincí.
+- Prehľad vlakov.
+- Aktívne zákazky.
+- Dostupné zákazky.
+- Stavebný režim.
+- Obchod s koľajnicami.
+- Obchod s vlakmi.
+- Prehľad miest.
+- Prístup k matematickým cvičeniam.
+- Sieň slávy.
+
+Pri výbere mesta zobraz:
+
+- Názov mesta.
+- Matematickú tému.
+- Úroveň rozvoja.
+- Dostupné zákazky.
+- Štatistiky precvičovania.
+- Dostupné vlaky.
+- Existujúce železničné spojenia.
+
+Pri výbere vlaku zobraz:
+
+- Typ a názov vlaku.
+- Aktuálnu polohu.
+- Cieľ.
+- Priebeh cesty.
+- Zostávajúci čas.
+- Aktívnu zákazku.
+- Dostupné možnosti modernizácie.
+
+Používateľské rozhranie musí byť zrozumiteľné aj pre dieťa v prvom ročníku základnej školy.
+
+Používaj veľké ovládacie prvky, jasné ikony a krátke texty.
+
+Používateľské texty majú byť v slovenčine s diakritikou. Zdrojový kód, interné identifikátory a technické názvy používaj v angličtine bez diakritiky, v súlade s konvenciami existujúceho projektu.
+
+## 21. Grafika a zvuk
+
+Vytvor originálny, hravý vizuálny štýl.
+
+Preferované vlastnosti:
+
+- Farebná krajina.
+- Malé animované vlaky.
+- Rozpoznateľné materiály koľajníc.
+- Vizuálne odlišné úrovne miest.
+- Jemné animácie pri výstavbe.
+- Animácie pri získaní odmeny.
+- Príjemné zvukové efekty.
+- Možnosť vypnutia zvukov a animácií.
+
+Nepoužívaj grafické objekty, zvuky ani iné chránené materiály z Train Conductor World.
+
+Pre prvú implementáciu môžeš použiť jednoduchú vlastnú SVG grafiku, ktorú bude možné neskôr nahradiť detailnejšími objektmi.
+
+Grafické objekty oddeľ od hernej logiky.
+
+## 22. Pedagogické a etické pravidlá
+
+Hra je určená deťom.
+
+Dodrž nasledujúce pravidlá:
+
+- Žiadne reklamy.
+- Žiadne nákupy za skutočné peniaze.
+- Žiadne loot boxy.
+- Žiadne hazardné mechanizmy.
+- Žiadna strata majetku za nesprávnu odpoveď.
+- Žiadne tresty za vynechaný deň.
+- Žiadne povinné série každodenného hrania.
+- Žiadne verejné porovnávanie detí.
+- Žiadne platené skracovanie cestovného času.
+- Žiadne nútené prihlasovanie v konkrétnom čase.
+- Žiadne negatívne hodnotenie dieťaťa.
+- Žiadne blokovanie bežného precvičovania matematiky počas cestovania vlakov.
+
+Hra má podporovať učenie, nie maximalizovať čas strávený pred obrazovkou.
+
+Čakanie na vlak je prirodzenou príležitosťou aplikáciu zavrieť a venovať sa iným aktivitám.
+
+## 23. Dátový model
+
+Navrhni dátový model minimálne pre nasledujúce entity:
+
+| Entita | Účel |
+|---|---|
+| GameWorld | Herný svet konkrétneho ročníka |
+| GameProfile | Herný profil dieťaťa |
+| MapTile | Stavebné pole a terén |
+| City | Mesto a jeho matematická téma |
+| CityProgress | Rozvoj mesta |
+| TrackSegment | Umiestnený železničný dielik |
+| TrackType | Konfigurácia koľajnice |
+| Station | Železničná stanica |
+| Train | Konkrétny vlak |
+| TrainType | Konfigurácia typu vlaku |
+| Journey | Cesta vlaku |
+| Mission | Matematická zákazka |
+| MissionStep | Jednotlivá etapa zákazky |
+| MissionProgress | Stav plnenia zákazky |
+| Wallet | Zostatok hernej meny |
+| Transaction | História finančných operácií |
+| Inventory | Zakúpené stavebné dieliky |
+| Achievement | Dosiahnutý úspech |
+| GameEvent | Špeciálna herná udalosť |
+| EconomyConfig | Parametre hernej ekonomiky |
+
+Názvy a konkrétnu štruktúru prispôsob existujúcej architektúre projektu.
+
+Nevytváraj duplicitné používateľské účty, matematické témy ani evidenciu matematických výsledkov.
+
+## 24. Technická architektúra
+
+Oddeľ nasledujúce logické komponenty:
+
+- Herný stav.
+- Generovanie mapy.
+- Sprístupňovanie miest.
+- Železničnú sieť.
+- Validáciu výstavby.
+- Vyhľadávanie trás.
+- Simuláciu pohybu vlakov.
+- Hernú ekonomiku.
+- Generovanie zákaziek.
+- Adaptívne precvičovanie.
+- Integráciu matematických cvičení.
+- Grafické rozhranie.
+- Perzistenciu.
+- Simulátor ekonomiky.
+
+Herná logika musí byť testovateľná nezávisle od grafického rozhrania.
+
+Používaj existujúce technológie projektu, pokiaľ sú vhodné.
+
+Minimalizuj nové externé závislosti.
+
+Nezavádzaj mikroservisy ani ďalšiu infraštruktúru bez preukázanej potreby.
+
+## 25. Konzistencia a ukladanie údajov
+
+Zabezpeč:
+
+- Automatické ukladanie herného progresu.
+- Obnovenie hry po reštarte aplikácie.
+- Obnovenie stavu cestujúcich vlakov.
+- Zachovanie aktívnych zákaziek.
+- Oddelenie herných údajov jednotlivých detí.
+- Oddelenie svetov jednotlivých ročníkov.
+- Bezpečné databázové migrácie, pokiaľ sa používajú.
+- Verziovanie uloženého herného stavu.
+- Atómové finančné operácie.
+- Ochranu proti dvojitému pripísaniu odmeny.
+- Ochranu proti zápornému zostatku.
+- Konzistentný nákup a umiestnenie stavebných dielikov.
+- Ošetrenie súčasných požiadaviek z viacerých zariadení, ak ich aplikácia podporuje.
+
+V prípade backendovej architektúry vykonávaj rozhodujúce validácie a finančné operácie na serveri.
+
+## 26. Automatizované testy
+
+Vytvor jednotkové a integračné testy.
+
+Minimálne testuj:
+
+- Odmenu za správny matematický príklad.
+- Nesprávnu odpoveď bez finančnej penalizácie.
+- Opakované odoslanie výsledku príkladu.
+- Nákup koľajníc.
+- Nedostatok mincí.
+- Validáciu stavebného poľa.
+- Otáčanie dielikov.
+- Prepájanie koľajníc.
+- Neúplnú železničnú trasu.
+- Vyhľadanie najrýchlejšej trasy.
+- Kombináciu rôznych materiálov koľajníc.
+- Výpočet cestovného času.
+- Modernizáciu trate.
+- Obnovenie cesty po vypnutí aplikácie.
+- Príchod vlaku do mesta.
+- Nemožnosť začať zákazku pred príchodom vlaku.
+- Dokončenie zákazky.
+- Nemožnosť opakovane získať odmenu.
+- Zákazky z nesprístupneného učiva.
+- Sprístupnenie nového mesta rodičom.
+- Zachovanie existujúcej mapy po sprístupnení mesta.
+- Deaktiváciu matematickej témy.
+- Zmenu školského ročníka.
+- Izoláciu údajov jednotlivých detí.
+- Deterministické generovanie mapy.
+- Dosiahnuteľnosť všetkých miest.
+- Adaptívne generovanie zákaziek.
+- Dlhodobú stabilitu hernej ekonomiky.
+
+Zachovaj funkčnosť existujúcich testov aplikácie.
+
+## 27. Implementačné etapy
+
+### Etapa 1 – Analýza a návrh
+
+- Analýza existujúceho projektu.
+- Návrh architektúry.
+- Dátový model.
+- Návrh integrácie s matematickými cvičeniami.
+- Dokumentácia herných pravidiel.
+- Základná konfigurácia ekonomiky.
+
+### Etapa 2 – Herná mapa
+
+- Vytvorenie herného sveta.
+- Zobrazenie mapy.
+- Terén.
+- Mestá.
+- Posúvanie a približovanie.
+- Sprístupňovanie miest podľa učiva.
+- Ukladanie mapy.
+
+### Etapa 3 – Ekonomika a výstavba
+
+- Herné mince.
+- Odmeny za existujúce matematické cvičenia.
+- Obchod.
+- Inventár.
+- Stavba koľajníc.
+- Otáčanie dielikov.
+- Validácia spojení.
+- Modernizácia tratí.
+
+### Etapa 4 – Vlaky
+
+- Základný vlak.
+- Vyhľadávanie trás.
+- Výpočet cestovného času.
+- Animácia pohybu.
+- Cestovanie v reálnom čase.
+- Obnovenie stavu po vypnutí aplikácie.
+
+### Etapa 5 – Matematické zákazky
+
+- Denné zákazky.
+- Priradenie vlaku.
+- Cestovanie do cieľového mesta.
+- Integrácia existujúcich matematických generátorov.
+- Vyhodnotenie zákazky.
+- Finančné odmeny.
+
+### Etapa 6 – Rozšírené mechanizmy
+
+- Viac vlakov.
+- Rôzne typy vlakov.
+- Mosty a tunely.
+- Modernizácia staníc.
+- Rozvoj miest.
+- Týždenné zákazky.
+- Viacetapové zákazky.
+- Adaptívne precvičovanie.
+- Pasívne príjmy.
+
+### Etapa 7 – Dlhodobá motivácia
+
+- Špeciálne udalosti.
+- Tematické vlaky.
+- Dekorácie.
+- Úspechy.
+- Sieň slávy.
+- Historické svety.
+- Záverečná expedícia.
+- Rodičovské nastavenia.
+
+### Etapa 8 – Vyváženie a dokončenie
+
+- Simulátor ekonomiky.
+- Simulácia celého školského roka.
+- Úprava cien a odmien.
+- Optimalizácia výkonu.
+- Testovanie mobilného rozhrania.
+- Automatizované testy.
+- Dokumentácia.
+- Oprava zistených problémov.
+
+## 28. Akceptačné kritériá prvej hrateľnej verzie
+
+Prvá hrateľná verzia je dokončená, keď dieťa dokáže:
+
+1. Otvoriť herný modul.
+2. Zobraziť svoj svet.
+3. Vyriešiť existujúce matematické cvičenia.
+4. Získať za ne herné mince.
+5. Nakúpiť drevené koľajnice.
+6. Prepojiť dve mestá.
+7. Prijať matematickú zákazku.
+8. Vyslať vlak do cieľového mesta.
+9. Zavrieť aplikáciu.
+10. Neskôr sa vrátiť a vidieť aktuálny stav vlaku.
+11. Po príchode vyriešiť matematické príklady.
+12. Získať odmenu za zákazku.
+13. Modernizovať časť trate.
+14. Vidieť skrátenie času nasledujúcej cesty.
+15. Po sprístupnení novej témy rodičom vidieť nové mesto.
+16. Zachovať všetky výsledky po opätovnom spustení aplikácie.
+
+## 29. Dokumentácia
+
+Vytvor a priebežne aktualizuj dokumentáciu, napríklad:
+
+- docs/game/GAME_DESIGN.md
+- docs/game/ARCHITECTURE.md
+- docs/game/DATA_MODEL.md
+- docs/game/ECONOMY.md
+- docs/game/IMPLEMENTATION_PLAN.md
+- docs/game/TESTING.md
+- docs/game/ASSETS.md
+
+Konkrétne umiestnenie prispôsob existujúcej štruktúre projektu.
+
+Dokumentuj aj:
+
+- Rozhodnutia o architektúre.
+- Zmeny pôvodného návrhu.
+- Dôvody týchto zmien.
+- Známe obmedzenia.
+- Výsledky ekonomických simulácií.
+- Nedokončené funkcionality.
+
+## 30. Pokyny pre realizáciu
+
+Neimplementuj všetky funkcionality naraz ako jeden monolitický komponent.
+
+Postupuj po menších funkčných etapách. Po každej etape spusti relevantné testy a over funkčnosť existujúcej aplikácie.
+
+Ak niektorý detail zadania nie je definovaný, zvoľ jednoduché, rozšíriteľné a konfigurovateľné riešenie. Svoje rozhodnutie zdokumentuj.
+
+Nevynechávaj požiadavky bez uvedenia dôvodu.
+
+Nevytváraj iba grafickú maketu alebo nefunkčné používateľské rozhranie. Výsledkom musí byť skutočne hrateľný modul integrovaný s existujúcou aplikáciou.
+
+Začni analýzou repozitára, vytvorením implementačného plánu a dokumentácie. Následne pokračuj implementáciou jednotlivých etáp, pričom prioritou je čo najskôr dosiahnuť prvú funkčnú hrateľnú verziu.
+
+Hlavným kritériom úspechu je, aby sa dieťa chcelo pravidelne vracať k matematike, pretože výsledky jeho učenia sa premietajú do viditeľného rozvoja vlastného železničného sveta.
+
+
+
+
+dodatocne instrukcie:
+
+# Rozšírenie zadania – živý herný svet, grafika a pohyb vlakov
+
+Nasledujúce požiadavky rozširujú pôvodné zadanie Matematický expres. Vizuálne spracovanie a animovaný pohyb vlakov považuj za základnú súčasť hry, nie za voliteľnú funkcionalitu.
+
+## 31. Živý herný svet
+
+Herná mapa musí pôsobiť ako živá miniatúrna krajina alebo modelové železničné mestečko.
+
+Nechceme iba statickú mapu s ikonami miest a čiarami reprezentujúcimi železničné trate.
+
+Chceme atraktívny, farebný a animovaný svet, ktorý bude zaujímavý najmä pre deti vo veku 6 až 15 rokov.
+
+Preferuj štylizovanú izometrickú alebo 2.5D grafiku s vlastnými grafickými objektmi.
+
+### 31.1 Prírodné objekty
+
+Mapa môže obsahovať:
+
+- Stromy rôznych druhov a veľkostí.
+- Lesy a kríky.
+- Lúky a kvety.
+- Polia.
+- Skaly a skalné útvary.
+- Kopce a pohoria.
+- Zasnežené vrcholky hôr.
+- Rieky a potoky.
+- Jazerá a rybníky.
+- Vodopády.
+- Jaskyne.
+- Ostrovy.
+- Pieskové a kamenisté plochy.
+
+Jednotlivé oblasti mapy majú mať vlastný vizuálny charakter.
+
+### 31.2 Animované prírodné objekty
+
+Implementuj jemné opakujúce sa animácie:
+
+- Tečúca voda v riekach.
+- Padajúca voda vo vodopádoch.
+- Vlnenie hladiny jazier.
+- Pohyb stromov vo vetre.
+- Pomaly plávajúce oblaky.
+- Lietajúce vtáky.
+- Motýle nad lúkami.
+- Dym z komínov.
+
+Animácie majú pôsobiť prirodzene, pokojne a nesmú rušiť ovládanie hry.
+
+### 31.3 Zvieratá
+
+Do krajiny pridaj dekoratívne animované zvieratá:
+
+- Kravy.
+- Ovce.
+- Kone.
+- Srnky.
+- Zajace.
+- Kačice.
+- Vtáky.
+- Ryby.
+- Ďalšie zvieratá podľa typu prostredia.
+
+Zvieratá sa môžu prechádzať, pásť, plávať alebo odpočívať.
+
+Ich pohyb musí rešpektovať typ terénu. Zvieratá nesmú náhodne prechádzať cez budovy, skaly alebo nepriechodné objekty.
+
+Zvieratá nemajú ovplyvňovať ekonomiku ani blokovať železničnú dopravu. Ide o vizuálne oživenie sveta.
+
+### 31.4 Život v mestách
+
+Mestá môžu obsahovať:
+
+- Animovaných obyvateľov.
+- Pohybujúce sa autá.
+- Cyklistov.
+- Dym z komínov.
+- Fontány.
+- Otáčajúce sa veterné mlyny.
+- Farmy.
+- Továrne.
+- Parky.
+- Pouličné osvetlenie.
+- Železničné návestidlá.
+
+S rastúcou úrovňou mesta musí byť viditeľný aj rast jeho aktivity.
+
+## 32. Viditeľný pohyb vlakov
+
+Každý vlak musí byť graficky zobrazený na mape na svojej aktuálnej pozícii.
+
+Dieťa musí byť schopné kedykoľvek zistiť:
+
+- Kde sa vlak nachádza.
+- Kam smeruje.
+- Po akej trase cestuje.
+- Akou rýchlosťou sa pohybuje.
+- Koľko času zostáva do príchodu.
+- Akú zákazku plní.
+
+Vlaky nesmú byť reprezentované iba statickou ikonou v zozname.
+
+### 32.1 Grafické spracovanie vlakov
+
+Každý vlak má vlastný grafický model.
+
+Model môže obsahovať:
+
+- Lokomotívu.
+- Jeden alebo viac vagónov.
+- Pohybujúce sa kolesá.
+- Dym a paru pri parných lokomotívach.
+- Svetlá.
+- Farebné označenie.
+- Animáciu rozjazdu a zastavenia.
+
+Jednotlivé typy vlakov musia byť vizuálne rozpoznateľné.
+
+Parný vlak musí vyzerať inak ako dieselový, elektrický alebo vysokorýchlostný vlak.
+
+Vagóny musia prirodzene nasledovať lokomotívu aj v zákrutách.
+
+### 32.2 Výpočet aktuálnej pozície
+
+Grafická pozícia vlaku musí zodpovedať jeho skutočnému hernému progresu.
+
+Pri začiatku cesty ulož:
+
+- Identifikátor vlaku.
+- Zoznam úsekov trasy.
+- Geometriu trasy.
+- Čas prejazdu jednotlivými úsekmi.
+- Čas začiatku cesty.
+- Očakávaný čas príchodu.
+
+Podľa aktuálneho času vypočítaj:
+
+- Aktuálny úsek trate.
+- Relatívnu pozíciu na úseku.
+- Smer pohybu.
+- Zostávajúci čas cestovania.
+
+Pohyb medzi jednotlivými bodmi vykresľuj plynulou interpoláciou.
+
+Vlak sa musí pohybovať presne po geometrii koľajníc, vrátane zákrut, mostov a tunelov.
+
+Pri prejazde tunelom môže byť vlak dočasne skrytý.
+
+Po opätovnom otvorení aplikácie zobraz vlak okamžite na jeho aktuálnej pozícii.
+
+Neukladaj jeho grafickú pozíciu do databázy pri každom vykreslenom snímku. Pozícia je odvodená od uloženého stavu cesty a aktuálneho času.
+
+### 32.3 Dlhé cestovné časy
+
+Keďže cesta môže trvať niekoľko hodín, skutočný pohyb vlaku môže byť veľmi pomalý.
+
+Aj pri pomalom pohybe zachovaj vizuálnu aktivitu:
+
+- Animácia kolies.
+- Dym z lokomotívy.
+- Pohyb okolitých objektov.
+- Jemné zvukové efekty.
+- Ukazovateľ postupu cesty.
+
+Grafické animácie nesmú meniť skutočnú polohu ani čas príchodu vlaku.
+
+## 33. Viacero vlakov súčasne
+
+Hráč začína s jedným základným vlakom.
+
+Za zarobené mince si môže kupovať ďalšie vlaky.
+
+Počet vlastnených vlakov sa môže postupne zvyšovať podľa finančných možností hráča a konfigurovateľných herných pravidiel.
+
+Každý vlak funguje samostatne.
+
+Príklad:
+
+- Vlak A cestuje do Násobilkova.
+- Vlak B cestuje do Deleníc.
+- Vlak C čaká v Geometrii na vyriešenie matematickej zákazky.
+- Vlak D je voľný v domovskom meste.
+
+Všetky vlaky musia byť súčasne viditeľné na mape, pokiaľ sa nachádzajú vo viditeľnej oblasti.
+
+Každý vlak má vlastnú polohu, trasu, stav, čas príchodu a zákazku.
+
+Nákup ďalšieho vlaku je dôležitou strategickou investíciou, pretože umožňuje plniť viac zákaziek súčasne.
+
+Ekonomický simulátor musí zohľadňovať rast príjmov spôsobený vlastníctvom viacerých vlakov.
+
+### 33.1 Prehľad flotily
+
+Vytvor samostatný panel s prehľadom všetkých vlakov.
+
+Pri každom vlaku zobraz:
+
+- Obrázok vlaku.
+- Názov.
+- Aktuálny stav.
+- Východiskové mesto.
+- Cieľové mesto.
+- Zostávajúci čas.
+- Priebeh cesty.
+- Aktívnu zákazku.
+- Očakávanú odmenu.
+
+Stavy vlaku:
+
+- Voľný.
+- Na ceste.
+- V cieľovej stanici.
+- Čaká na vyriešenie úlohy.
+- Dokončená zákazka.
+
+Kliknutím na vlak v zozname sa mapa presunie na jeho aktuálnu polohu.
+
+### 33.2 Sledovanie vlaku
+
+Umožni vybrať vlak priamo na mape.
+
+Po výbere zobraz:
+
+- Zvýraznenie jeho aktuálnej trasy.
+- Cieľové mesto.
+- Priebeh cesty.
+- Odhadovaný čas príchodu.
+- Informácie o zákazke.
+
+Pridaj voliteľný režim sledovania vlaku, v ktorom kamera automaticky sleduje jeho pohyb.
+
+### 33.3 Súbežná doprava
+
+V prvej verzii neimplementuj komplikovanú simuláciu železničných kolízií, výhybiek a dispečerského riadenia.
+
+Viacero vlakov môže využívať rovnaké železničné spojenie bez negatívnych následkov.
+
+Graficky rieš prekrývanie vlakov vhodným vizuálnym odsadením, paralelnými koľajami alebo iným spôsobom, ktorý nezmení skutočný čas cestovania.
+
+V budúcnosti môže byť zavedená kapacita tratí a pokročilé riadenie dopravy, ale nesmie to byť prekážkou prvej hrateľnej verzie.
+
+## 34. Grafické spracovanie železničnej siete
+
+Železničné trate musia vizuálne zodpovedať svojmu materiálu a kvalite.
+
+Drevené koľajnice majú pôsobiť jednoducho a historicky.
+
+Moderné koľajnice môžu obsahovať:
+
+- Kvalitnejšie podložie.
+- Modernejšie podvaly.
+- Výraznejšie kovové koľajnice.
+- Elektrické vedenie.
+- Modernejšie návestidlá.
+
+Modernizácia trate musí byť na mape okamžite vizuálne rozpoznateľná.
+
+Mosty a tunely musia byť skutočné grafické objekty, nie iba ikony.
+
+Podporuj rôzne vizuálne varianty mostov:
+
+- Drevený most.
+- Kamenný most.
+- Oceľový most.
+- Moderný železničný viadukt.
+
+## 35. Ročné obdobia a denný cyklus
+
+Navrhni grafickú architektúru tak, aby bolo možné postupne pridať ročné obdobia:
+
+- Jar s rozkvitnutými stromami.
+- Leto so zelenými lúkami.
+- Jeseň s farebnými listami.
+- Zimu so snehom.
+
+Voliteľne implementuj aj vizuálny denný a nočný cyklus.
+
+V noci môžu svietiť:
+
+- Okná budov.
+- Pouličné lampy.
+- Svetlá vlakov.
+- Železničné stanice.
+
+Nočný režim nesmie znižovať čitateľnosť mapy.
+
+Ročné obdobia ani denný cyklus nesmú negatívne ovplyvňovať herný progres.
+
+## 36. Grafická architektúra
+
+Oddeľ vykresľovanie sveta od hernej logiky.
+
+Použi samostatné grafické vrstvy:
+
+1. Základný terén.
+2. Vodné plochy.
+3. Terénne dekorácie.
+4. Železničné trate.
+5. Mosty a tunely.
+6. Budovy a mestá.
+7. Vlaky.
+8. Zvieratá a obyvatelia.
+9. Atmosférické efekty.
+10. Interaktívne prvky.
+11. Používateľské rozhranie.
+
+Zabezpeč správne priestorové prekrývanie objektov. Napríklad vlak môže prechádzať za stromom, pred budovou alebo cez most nad riekou.
+
+Grafické objekty ukladaj ako samostatné opakovane použiteľné assety.
+
+Priprav systém sprite sheetov alebo textúrových atlasov, pokiaľ je vhodný pre zvolenú technológiu.
+
+Neimplementuj celý herný svet ako jeden veľký statický obrázok.
+
+Grafika musí umožňovať dynamickú výstavbu, modernizáciu, pohyb vlakov a rast miest.
+
+### 36.1 Výber technológie
+
+Po analýze existujúcej aplikácie porovnaj vhodnosť:
+
+- HTML5 Canvas.
+- PixiJS.
+- Phaser.
+- SVG pre jednoduchšie komponenty.
+- Prípadne ďalšej vhodnej 2D vykresľovacej technológie.
+
+Pre väčšie množstvo animovaných objektov preferuj hardvérovo akcelerované vykresľovanie.
+
+Nevyberaj technológiu iba podľa jednoduchosti vytvorenia prvého prototypu. Zohľadni budúcu veľkosť mapy, množstvo vlakov, zvierat, animácií a výkon mobilných zariadení.
+
+Výber zdokumentuj.
+
+## 37. Optimalizácia výkonu
+
+Hra musí fungovať plynulo aj na bežných mobilných telefónoch a tabletoch.
+
+Implementuj podľa potreby:
+
+- Vykresľovanie iba viditeľnej oblasti mapy.
+- Priestorové indexovanie objektov.
+- Zoskupovanie grafických objektov.
+- Opakované využívanie textúr.
+- Cache statických častí mapy.
+- Rôzne úrovne detailov podľa priblíženia.
+- Obmedzenie animácií mimo viditeľnej oblasti.
+- Pozastavenie vykresľovania pri skrytí aplikácie.
+- Obmedzenie počtu dekoratívnych objektov.
+- Efektívne využívanie pamäte.
+- Adaptívnu kvalitu grafiky.
+
+Cieľom je približne 60 FPS na výkonných zariadeniach a stabilných 30 FPS na slabších zariadeniach.
+
+Pridaj nastavenia grafickej kvality:
+
+- Nízka.
+- Stredná.
+- Vysoká.
+
+Nižšia kvalita môže obmedziť zvieratá, častice, tiene, oblaky a animácie vody.
+
+Nesmie však ovplyvniť hernú logiku ani dostupnosť funkcionality.
+
+## 38. Zvuková atmosféra
+
+Pridaj voliteľné jemné zvuky:
+
+- Pohyb vlakov.
+- Pískanie lokomotív.
+- Prejazd cez most.
+- Tečúca voda.
+- Vodopády.
+- Spev vtákov

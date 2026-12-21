@@ -1,4 +1,5 @@
-import { generateLatticeProblem } from './indianMultiplication';
+import { suitableCalculation, suitableProblem, tablePair, tablePairs, practiceTopic } from './difficulty';
+import { buildLattice, generateLatticeProblem, generateLatticeProblems } from './indianMultiplication';
 import { type Constraints, type FractionQuantityContext, type Problem, type MathOperation, type ProblemMetadata, type SchoolTopic, type UnitConversionCategory, type VisualSequenceFrame, type VisualSequenceOption, type WordProblemBaseTopic } from './types';
 import { arabicToRoman } from './romanNumerals';
 import { getMultiplicationTableFromTopic, isMultiplicationTableTopic } from './schoolRules';
@@ -29,7 +30,26 @@ const shouldGenerateMissingOperand = (settings: Constraints) => {
     return false;
 };
 
-export const generateProblem = (settings: Constraints): Problem => {
+// Pick a difficulty band only for train orders. Keep the normal topic generator,
+// including its parental limits and rules for avoiding repeated facts.
+function lessonTask(settings: Constraints, draw: () => Problem): Problem {
+    if (!settings.expressLevel) return draw();
+    const pool = Array.from({ length: 7 }, draw);
+    const score = (p: Problem) => {
+        const m = p.metadata;
+        if (m?.type === 'addition' || m?.type === 'subtraction') {
+            const carry = m.type === 'addition' ? m.left % 10 + m.right % 10 >= 10 : m.left % 10 < m.right % 10;
+            return Math.max(p.result, m.left) + Math.min(m.left, m.right) + (carry ? 10 : 0);
+        }
+        return challengeScore(p);
+    };
+    return pool.sort((a,b) => score(a) - score(b))[(settings.expressLevel - 1) * 2];
+}
+
+export const generateProblem = (settings: Constraints): Problem =>
+    lessonTask(settings, () => drawProblem(settings));
+
+const drawProblem = (settings: Constraints): Problem => {
     if (settings.schoolTopics?.length) {
         return generateSchoolTopicProblem(settings);
     }
@@ -182,7 +202,7 @@ const generateBiasedIndianDividend = (maxDividend: number) => {
 };
 
 const generateLongDivisionProblem = (settings: Constraints): Problem => {
-    const maxDividend = Math.max(10, settings.maxLongDividend ?? 100);
+    const maxDividend = Math.max(10, settings.maxLongDividend ?? (settings.schoolGrade==='grade5'?9999:100));
     const maxDivisor = Math.max(2, settings.maxLongDivisor ?? 9);
     const allowFinalRemainder = settings.allowLongDivisionRemainder ?? false;
     const divisorOptions = settings.allowedDivisionDivisors?.filter(divisor => divisor >= 2 && divisor <= maxDivisor);
@@ -312,10 +332,11 @@ const generateNumberComparisonProblem = (settings: Constraints): Problem => {
 };
 
 const generateRoundingProblem = (settings: Constraints): Problem => {
-    const maxValue = Math.max(20, settings.maxSumResult ?? 100);
+    const maxValue = settings.schoolGrade==='grade5' ? 9999 : Math.max(20, settings.maxSumResult ?? 100);
     const useHundreds = maxValue >= 200 && Math.random() < 0.5;
-    const place: 10 | 100 = useHundreds ? 100 : 10;
-    const min = place === 100 ? 100 : 11;
+    const place = settings.schoolGrade==='grade5' ? (useHundreds?1000:100) : useHundreds ? 100 : 10;
+    const placeLabel = place===1000 ? 'tisícky' : place===100 ? 'stovky' : 'desiatky';
+    const min = settings.schoolGrade==='grade5' ? 1001 : place === 100 ? 100 : 11;
     let value = randomInt(min, maxValue);
 
     for (let attempt = 0; attempt < 100 && value % place === 0; attempt++) {
@@ -333,10 +354,10 @@ const generateRoundingProblem = (settings: Constraints): Problem => {
     return {
         id: uniqueId(),
         kind: 'standard',
-        expression: `Zaokrúhli ${value} na ${place === 100 ? 'stovky' : 'desiatky'}`,
+        expression: `Zaokrúhli ${value} na ${placeLabel}`,
         result: rounded,
         steps: [
-            `Najbližšie ${place === 100 ? 'stovky' : 'desiatky'}: ${lower} a ${upper}.`,
+            `Najbližšie ${placeLabel}: ${lower} a ${upper}.`,
             `Číslo ${value} je bližšie k ${rounded}.`,
         ],
         metadata: { type: 'rounding', value, place },
@@ -449,7 +470,8 @@ const generateCompositeUnitConversionProblem = (settings: Constraints): Problem 
 const generateUnitConversionProblem = (settings: Constraints): Problem => {
     const enabledCategories = getEnabledUnitConversionCategories(settings);
     const compositeConversions = COMPOSITE_UNIT_CONVERSIONS.filter(conversion => enabledCategories.includes(conversion.category));
-    if (compositeConversions.length > 0 && Math.random() < 0.35) {
+    const compositeRate = settings.schoolGrade === 'grade5' ? 1 : settings.schoolGrade === 'grade4' ? 0.7 : 0.35;
+    if (compositeConversions.length > 0 && Math.random() < compositeRate) {
         return generateCompositeUnitConversionProblem(settings);
     }
 
@@ -460,7 +482,7 @@ const generateUnitConversionProblem = (settings: Constraints): Problem => {
     const factor = conv.factor;
 
     if (conv.operation === 'multiply') {
-        const value = randomInt(2, factor === 1000 ? 9 : 12);
+        const value = settings.schoolGrade==='grade5' ? randomInt(12,99) : randomInt(2, factor === 1000 ? 9 : 12);
         const result = value * factor;
         return {
             id: uniqueId(),
@@ -583,7 +605,7 @@ const generateMoneyCoinsProblem = (settings: Constraints): Problem => {
     };
 };
 
-const generateLogicalSequenceProblem = (): Problem => {
+const generateLogicalSequenceProblem = (settings:Constraints): Problem => {
     const symbols = ['🔴', '🔵', '🟢', '🟡', '🟠', '🟣', '🟥', '🟦', '🟩', '🟨', '🟧', '🟪', '⭐', '💎', '🍀'];
     
     // Pick 2 or 3 distinct symbols
@@ -598,6 +620,9 @@ const generateLogicalSequenceProblem = (): Problem => {
         [s1, s2, s3], // ABCABC
     ];
 
+    if(settings.schoolGrade==='grade3' || settings.schoolGrade==='grade4') {
+        patterns.push([s1,s2,s2,s3],[s1,s2,s3,s2],[s1,s1,s2,s3,s2]);
+    }
     const pattern = randomChoice(patterns);
     const fullSequence: string[] = [];
     const iterations = 3;
@@ -657,7 +682,7 @@ const generateVisualLogicalSequenceProblem = (): Problem => {
     };
 };
 
-const generateSchoolTopicProblem = (settings: Constraints): Problem => {
+const availableSchoolTopics = (settings: Constraints) => {
     const topics = settings.schoolTopics?.filter(topic => {
         if (topic === 'addition') return settings.allowedOperations.includes('+');
         if (topic === 'subtraction') return settings.allowedOperations.includes('-');
@@ -692,7 +717,150 @@ const generateSchoolTopicProblem = (settings: Constraints): Problem => {
         throw new Error("No school topics configured.");
     }
 
-    const topic = randomChoice(topics);
+    return topics;
+};
+
+const generateSchoolTopicProblem = (settings: Constraints): Problem =>
+    generateForTopic(settings, randomChoice(availableSchoolTopics(settings)));
+
+// Draw each topic once per random round. Prepare all grids together to avoid reversed duplicates.
+export const generateMixedSchoolSeries = (settings: Constraints, count: number): Problem[] => {
+    const topics = availableSchoolTopics(settings);
+    const order: SchoolTopic[] = [];
+    while (order.length < count) {
+        const remaining = [...topics];
+        while (remaining.length && order.length < count) {
+            const index = randomInt(0, remaining.length - 1);
+            order.push(remaining.splice(index, 1)[0]);
+        }
+    }
+    const gridCount = order.filter(topic => topic === 'indian_multiplication').length;
+    const level = settings.expressLevel;
+    const grids = gridCount ? generateLatticeProblems(level ? gridCount * 4 : gridCount, new Set(), settings.challengeTopics?.includes('indian_multiplication')) : [];
+    if (level && grids.length >= gridCount * 4) grids.splice(0, (level - 1) * gridCount);
+    const seen = new Map<string, number>();
+    return order.map((topic, index) => {
+        const problem = topic === 'indian_multiplication'
+            ? { ...grids.shift()!, schoolTopic: topic }
+            : lessonTask(settings, () => freshTask(settings, topic, seen));
+        seen.set(taskKey(problem), index);
+        return problem;
+    });
+};
+
+export function taskKey(p: Problem): string {
+    const m = p.metadata;
+    if (m?.type === 'addition' || m?.type === 'multiplication' || m?.type === 'indian_multiplication') {
+        return [m.type, Math.min(m.left, m.right), Math.max(m.left, m.right)].join(':');
+    }
+    if (m?.type === 'missing_addition' || m?.type === 'missing_multiplication') {
+        return [m.type.slice('missing_'.length), Math.min(m.known, p.result), Math.max(m.known, p.result)].join(':');
+    }
+    return p.expression;
+}
+
+// When a narrow table is exhausted, prefer the least recently seen fact.
+function freshTask(settings: Constraints, topic: SchoolTopic, seen: Map<string, number>): Problem {
+    // A small table can be enumerated exactly, even when only one unused pair remains.
+    if (topic === 'multiplication' || isMultiplicationTableTopic(topic)) {
+        const table = getMultiplicationTableFromTopic(topic);
+        const limits = table ? { ...settings, allowedMultiplicationTables: [table] } : settings;
+        const pairs = tablePairs(limits, false);
+        const age = ([a, b]: number[]) => seen.get(['multiplication', Math.min(a, b), Math.max(a, b)].join(':')) ?? -1;
+        const oldest = Math.min(...pairs.map(age));
+        const pool = pairs.filter(pair => age(pair) === oldest);
+        let pair = randomChoice(pool);
+        if (settings.challengeTopics?.includes(topic)) {
+            for (let i = 0; i < 4; i++) {
+                const candidate = randomChoice(pool);
+                if (Math.min(...candidate) > Math.min(...pair)) pair = candidate;
+            }
+        }
+        return { ...multiplicationFact(pair[0], pair[1], shouldGenerateMissingOperand(settings)), schoolTopic: topic };
+    }
+    let best = generateForTopic(settings, topic);
+    let last = seen.get(taskKey(best));
+    for (let i = 0; last !== undefined && i < 32; i++) {
+        const next = generateForTopic(settings, topic);
+        const previous = seen.get(taskKey(next));
+        if (previous === undefined) return next;
+        if (previous < last) {
+            best = next;
+            last = previous;
+        }
+    }
+    return best;
+}
+
+// Revisit a mistake after two intervening questions without changing the planned topic counts.
+export function revisitTopic(tasks: Problem[], index: number, settings: Constraints): Problem[] {
+    const topic = tasks[index].schoolTopic;
+    if (!topic || !settings.schoolTopics?.includes(topic)) return tasks;
+    const target = Math.min(index + 3, tasks.length - 1);
+    const later = tasks.findIndex((p, i) => i >= target && i > index && p.schoolTopic === topic);
+    const source = later >= 0 ? later : tasks.findIndex((p, i) => i > index && p.schoolTopic === topic);
+    if (source < 0 || source === target) return tasks;
+    const next = [...tasks];
+    [next[source], next[target]] = [next[target], next[source]];
+    return next;
+}
+
+function challengeScore(p: Problem): number {
+    const m = p.metadata;
+    if (m?.type === 'indian_multiplication') return buildLattice(m.left, m.right).difficulty;
+    if (m?.type === 'multiplication') return Math.min(m.left, m.right) * 10 + Math.log1p(p.result);
+    if (m?.type === 'division') return Math.min(m.divisor, p.result) * 10 + Math.log1p(m.dividend);
+    if (m?.type === 'addition' || m?.type === 'subtraction') {
+        const carry = m.type === 'addition' ? m.left % 10 + m.right % 10 >= 10 : m.left % 10 < m.right % 10;
+        return Number(carry) * 10000 + Math.min(m.right, m.type === 'addition' ? m.left : p.result);
+    }
+    if (m?.type === 'fraction_compare') return m.leftDen * m.rightDen;
+    if (m?.type === 'decimal_compare') return -Math.abs(m.leftValue - m.rightValue);
+    if (m?.type === 'cube_plan_count' || m?.type === 'cube_match' || m?.type === 'cube_solid_count')
+        return m.grid.flat().reduce((sum, n) => sum + n, 0);
+    const numbers = p.expression.match(/\d+/g) ?? [];
+    return p.steps.length * 10 + numbers.reduce((score, n) => score + Math.log1p(Number(n)), 0);
+}
+
+function generateForTopic(settings: Constraints, topic: SchoolTopic): Problem {
+    let best = gradeCandidate(settings, topic);
+    if (settings.challengeTopics?.includes(topic)) {
+        for (let i = 0; i < 4; i++) {
+            const candidate = gradeCandidate(settings, topic);
+            if (challengeScore(candidate) > challengeScore(best)) best = candidate;
+        }
+    }
+    return { ...best, schoolTopic: topic };
+}
+
+const gradeCandidate = (settings:Constraints, topic:SchoolTopic):Problem => {
+    const grade = settings.schoolGrade;
+    const first = topicCandidate(settings,topic);
+    if (!grade || suitableProblem(first,grade)) return first;
+    // The part generator already finds the strongest pair under narrow parent limits.
+    if (topic === 'addition' || topic === 'subtraction') return first;
+    if (grade==='grade3' && topic==='word_problem' && (settings.allowRoundTensOperand || settings.maxSumResult<40 || (settings.maxSecondOperand ?? 20)<12)
+        && /^\d+ [+-] /.test(first.steps[0])) return first;
+    for(let i=0;i<80;i++){
+        const candidate = topicCandidate(settings,topic);
+        if(suitableProblem(candidate,grade)) return candidate;
+    }
+    // A small explicit upper bound can preclude the usual number of digits.
+    if (['number_comparison','rounding','long_division','indian_division','large_division','large_multiplication'].includes(topic)) return first;
+    throw new Error(`No suitable problem for ${grade} / ${topic}`);
+};
+
+export function adjustPractice(problem:Problem, settings:Constraints):Problem {
+    const grade = settings.schoolGrade;
+    if (!grade || suitableProblem(problem,grade)) return problem;
+    const topic=practiceTopic(problem);
+    if(!topic) return problem;
+    const replacement=generateForTopic({...settings, schoolTopics:[topic],
+        missingOperandMode:problem.expression.includes('?') && problem.expression.includes('=')?'only':'off'},topic);
+    return {...replacement,isAdaptiveFollowUp:problem.isAdaptiveFollowUp};
+}
+
+const topicCandidate = (settings:Constraints,topic:SchoolTopic):Problem => {
 
     if (topic === 'indian_multiplication') {
         return generateLatticeProblem();
@@ -727,7 +895,7 @@ const generateSchoolTopicProblem = (settings: Constraints): Problem => {
     }
 
     if (topic === 'multiples_divisors') {
-        return generateMultiplesDivisorsProblem();
+        return generateMultiplesDivisorsProblem(settings.schoolGrade === 'grade5');
     }
 
     if (topic === 'fractions_intro') {
@@ -778,7 +946,7 @@ const generateSchoolTopicProblem = (settings: Constraints): Problem => {
         if (settings.schoolGrade === 'grade4' && Math.random() < 0.65) {
             return generateVisualLogicalSequenceProblem();
         }
-        return generateLogicalSequenceProblem();
+        return generateLogicalSequenceProblem(settings);
     }
 
     if (isMultiplicationTableTopic(topic)) {
@@ -807,7 +975,7 @@ const generateSchoolTopicProblem = (settings: Constraints): Problem => {
     });
 };
 
-const generateMultiplesDivisorsProblem = (): Problem => {
+const generateMultiplesDivisorsProblem = (proper:boolean): Problem => {
     const base = randomInt(2, 10);
 
     if (Math.random() < 0.5) {
@@ -828,10 +996,10 @@ const generateMultiplesDivisorsProblem = (): Problem => {
     return {
         id: uniqueId(),
         kind: 'standard',
-        expression: `Napíš jedného deliteľa čísla ${result} väčšieho ako 1`,
+        expression: `Napíš jedného deliteľa čísla ${result} väčšieho ako 1${proper ? ` a menšieho ako ${result}` : ''}`,
         result: divisor,
         steps: [`${result} : ${divisor} = ${result / divisor}`],
-        metadata: { type: 'divisor_request', number: result },
+        metadata: { type: 'divisor_request', number: result, proper },
     };
 };
 
@@ -1382,7 +1550,7 @@ const generateFractionToDecimalProblem = (): Problem => {
     const value = choice.n / choice.d;
     const widen = choice.d === 2 ? 5 : choice.d === 4 ? 25 : choice.d === 5 ? 2 : choice.d === 100 ? 1 : 1;
     const widenedNumerator = choice.d === 10 ? choice.n : choice.d === 100 ? choice.n : choice.n * widen;
-    const widenedDen = choice.d === 10 ? 10 : 100;
+    const widenedDen = choice.d === 2 || choice.d === 5 || choice.d === 10 ? 10 : 100;
     return {
         id: uniqueId(),
         kind: 'standard',
@@ -2187,10 +2355,59 @@ const buildGrade4KomparoInspiredWordProblem = (): Problem => randomChoice([
     buildGrade4DigitRiddleProblem,
 ])();
 
+const railwayProblem = (settings: Constraints): Problem => {
+    if (isAdvancedGrade(settings)) {
+        const divide = Math.random() < 0.5;
+        const [wagons, boxes] = tablePair(settings, divide);
+        const total = wagons * boxes;
+        const cars = wagons + (wagons < 5 ? ' vagóny' : ' vagónov');
+        if (isUpperPrimary(settings)) {
+            const extra = randomInt(5, Math.min(24, total - 3));
+            if (divide) return wordProblem(
+                `Na stanici je ${total + extra} debien. V sklade nechajú ${extra} debien a zvyšok rovnomerne naložia na ${cars}. Koľko debien bude v každom vagóne?`,
+                boxes, [`${total + extra} - ${extra} = ${total}`, `${total} : ${wagons} = ${boxes}`], 'multistep');
+            return wordProblem(
+                `Nákladný vlak má ${cars}. Každý vezie ${boxes} ${boxes < 5 ? 'debny' : 'debien'}. Na prvej stanici vyložia ${extra} debien. Koľko ich zostane vo vlaku?`,
+                total - extra, [`${wagons} * ${boxes} = ${total}`, `${total} - ${extra} = ${total - extra}`], 'multistep');
+        }
+        if (divide) return wordProblem(
+            `Na stanici rozdelili ${total} balíkov rovnomerne na ${cars}. Koľko balíkov je v jednom vagóne?`,
+            boxes, [`${total} : ${wagons} = ${boxes}`], 'division');
+        return wordProblem(
+            `Vlak má ${cars}. V každom sedí ${boxes} ${boxes < 5 ? 'deti' : 'detí'}. Koľko detí cestuje vlakom spolu?`,
+            total, [`${wagons} * ${boxes} = ${total}`], 'multiplication');
+    }
+    const subtract = Math.random() < 0.5;
+    const {left, right, result} = subtract ? generateSubtractionOperands(settings) : generateAdditionOperands(settings);
+    const children = left === 1 ? 'dieťa' : left >= 2 && left < 5 ? 'deti' : 'detí';
+    return subtract
+        ? wordProblem(`Vlak vezie ${left} ${children}. Na stanici ${right} ${right === 1 ? 'dieťa vystúpi' : right < 5 ? 'deti vystúpia' : 'detí vystúpi'}. Koľko detí zostane vo vlaku?`,
+            result, [`${left} - ${right} = ${result}`], 'subtraction')
+        : wordProblem(`V prvom vagóne ${left >= 2 && left < 5 ? 'sedia' : 'sedí'} ${left} ${children} a v druhom ${right}. Koľko detí sedí v oboch vagónoch spolu?`,
+            result, [`${left} + ${right} = ${result}`], 'addition');
+};
+
 const generateWordProblem = (settings: Constraints): Problem => {
+    if (settings.railwayStory) return railwayProblem(settings);
     const possibleTopics = settings.schoolTopics?.filter(topic => topic !== 'word_problem' && topic !== 'indian_division' && topic !== 'indian_multiplication') ?? [];
     const topic = possibleTopics.length ? randomChoice(possibleTopics) : pickWordProblemFallbackTopic(settings);
     const multiplicationTable = getMultiplicationTableFromTopic(topic);
+
+    if (settings.schoolGrade === 'grade5') {
+        const packs = randomInt(12, 38);
+        const size = randomChoice([6,7,8,9,12,16,24]);
+        const total = packs * size;
+        const used = randomInt(15, total-15);
+        const teams = randomChoice([3,4,6,7,8,9]);
+        const perTeam = randomInt(13,49);
+        return randomChoice([
+            () => wordProblem(`V sklade je ${packs} balení po ${size} zošitov. Škola rozdá ${used} zošitov. Koľko zostane?`,
+                total-used,[`${packs} * ${size} = ${total}`,`${total} - ${used} = ${total-used}`],'multistep'),
+            () => wordProblem(`Z ${teams*perTeam+used} bodov si rozhodca nechal ${used} ako rezervu. Ostatné rozdelil rovnako medzi ${teams} tímov. Koľko bodov získal každý tím?`,
+                perTeam,[`${teams*perTeam+used} - ${used} = ${teams*perTeam}`,`${teams*perTeam} : ${teams} = ${perTeam}`],'multistep'),
+            buildGrade4ProductionProblem, buildGrade4OperationChainProblem,
+        ])();
+    }
 
     // Advanced variants for grade3+
     if (isAdvancedGrade(settings) && Math.random() < 0.35) {
@@ -2205,12 +2422,12 @@ const generateWordProblem = (settings: Constraints): Problem => {
     // Multi-step + units for grade4+
     if (isUpperPrimary(settings)) {
         const roll = Math.random();
-        if (settings.schoolGrade === 'grade4' && roll < 0.32) return buildGrade4KomparoInspiredWordProblem();
-        if (roll < 0.46) return buildMultiStepShopping(settings);
-        if (roll < 0.58) return buildMultiStepGroups(settings);
-        if (roll < 0.68) return buildUnitsMoney(settings);
-        if (roll < 0.76) return buildUnitsTime();
-        if (roll < 0.83) return buildUnitsLength();
+        if (settings.schoolGrade === 'grade4' && roll < 0.55) return buildGrade4KomparoInspiredWordProblem();
+        if (roll < 0.67) return buildMultiStepShopping(settings);
+        if (roll < 0.76) return buildMultiStepGroups(settings);
+        if (roll < 0.80) return buildUnitsMoney(settings);
+        if (roll < 0.85) return buildUnitsTime();
+        if (roll < 0.90) return buildUnitsLength();
     } else if (settings.schoolGrade === 'grade3') {
         const roll = Math.random();
         if (roll < 0.18) return buildUnitsMoney(settings);
@@ -2256,9 +2473,54 @@ const shouldCrossTensInAddition = (left: number, right: number) =>
 const shouldCrossTensInSubtraction = (left: number, right: number) =>
     (left % 10) < (right % 10);
 
+// Use the same two positive parts in both directions. Enumerating from a random
+// offset also handles tight bounds without a lucky draw in a retry loop.
+const schoolParts = (settings:Constraints, subtract:boolean) => {
+    const max = settings.maxSumResult;
+    const limit = Math.min(max-2,Math.max(2,settings.maxSecondOperand ?? max));
+    const mode = settings.allowRoundTensOperand ? 'non_crossing' : settings.crossingTensMode ?? 'any';
+    const offset = randomInt(2,limit);
+    let alternative: {left:number;right:number;result:number} | undefined;
+    let best = -1;
+    for(let i=0;i<limit-1;i++){
+        const b = 2+(offset-2+i)%(limit-1);
+        if(settings.allowRoundTensOperand && subtract && b%10!==0) continue;
+        const size=max-b-1;
+        const start=randomInt(0,size-1);
+        for(let j=0;j<size;j++){
+            const a=2+(start+j)%size;
+            if(settings.allowRoundTensOperand && a%10!==0 && b%10!==0) continue;
+            const crosses=shouldCrossTensInAddition(a,b);
+            if(mode!=='any' && crosses!==(mode==='crossing')) continue;
+            const candidate=subtract?{left:a+b,right:b,result:a}:{left:a,right:b,result:a+b};
+            const roundExercise = settings.allowRoundTensOperand && Math.min(a,b)>=10 && Math.max(a,b)>=12;
+            if(roundExercise || suitableCalculation(settings.schoolGrade,'+',a,b)) return candidate;
+            const score=Math.min(a,b)*2+Number(a%10!==0 && b%10!==0);
+            if(score>best){
+                best=score;
+                alternative=candidate;
+            }
+        }
+    }
+    if(alternative) return alternative;
+    throw new Error('Zvýš rozsah alebo zmeň nastavenie prechodu cez desiatku.');
+};
+
+// Two single-digit parts with a real second step, e.g. 8 + 5 or 13 − 5.
+function firstGradeBridge(settings: Constraints, subtract: boolean) {
+    if (settings.schoolGrade !== 'grade1' || settings.crossingTensMode !== 'crossing'
+        || settings.maxSumResult <= 10 || settings.maxSecondOperand === 1 || settings.allowRoundTensOperand) return;
+    const right = randomInt(2, Math.min(9, settings.maxSecondOperand ?? 9));
+    const part = randomInt(11 - right, Math.min(9, settings.maxSumResult - right));
+    return subtract ? { left: part + right, right, result: part } : { left: part, right, result: part + right };
+}
+
 const generateAdditionOperands = (settings: Constraints) => {
+    if (settings.schoolGrade && settings.schoolGrade !== 'grade1') return schoolParts(settings,false);
+    const bridge = firstGradeBridge(settings, false);
+    if (bridge) return bridge;
     const maxValue = settings.maxSumResult;
-    const crossingMode = settings.crossingTensMode ?? (settings.allowCrossingTens ? 'any' : 'non_crossing');
+    const crossingMode = settings.schoolGrade === 'grade1' ? 'non_crossing' : settings.crossingTensMode ?? (settings.allowCrossingTens ? 'any' : 'non_crossing');
     const restrictToRoundTens = settings.allowRoundTensOperand ?? false;
 
     const maxRight = settings.maxSecondOperand ?? maxValue;
@@ -2286,7 +2548,7 @@ const generateAdditionOperands = (settings: Constraints) => {
         if (left + right > maxValue || right <= 0) continue;
         if (restrictToRoundTens && left % 10 !== 0 && right % 10 !== 0) continue;
 
-        const crosses = shouldCrossTensInAddition(left, right);
+        const crosses = shouldCrossTensInAddition(left, right) && !(settings.schoolGrade === 'grade1' && left + right === 10);
         if (crossingMode === 'crossing' && !crosses) continue;
         if (crossingMode === 'non_crossing' && crosses) continue;
 
@@ -2297,8 +2559,11 @@ const generateAdditionOperands = (settings: Constraints) => {
 };
 
 const generateSubtractionOperands = (settings: Constraints) => {
+    if (settings.schoolGrade && settings.schoolGrade !== 'grade1') return schoolParts(settings,true);
+    const bridge = firstGradeBridge(settings, true);
+    if (bridge) return bridge;
     const maxValue = settings.maxSumResult;
-    const crossingMode = settings.crossingTensMode ?? (settings.allowCrossingTens ? 'any' : 'non_crossing');
+    const crossingMode = settings.schoolGrade === 'grade1' ? 'non_crossing' : settings.crossingTensMode ?? (settings.allowCrossingTens ? 'any' : 'non_crossing');
     const restrictToRoundTens = settings.allowRoundTensOperand ?? false;
 
     const maxRight = settings.maxSecondOperand ?? maxValue;
@@ -2326,6 +2591,21 @@ const generateSubtractionOperands = (settings: Constraints) => {
     throw new Error("Could not generate subtraction operands.");
 };
 
+function multiplicationFact(factor: number, other: number, missing: boolean, fixedTable = true): Problem {
+    const swap = fixedTable && Math.random() < 0.5;
+    const [left, right] = swap ? [other, factor] : [factor, other];
+    const total = left * right;
+    if (missing) {
+        const hideLeft = fixedTable ? swap : Math.random() < 0.5;
+        return createProblem(
+            hideLeft ? `? * ${right} = ${total}` : `${left} * ? = ${total}`,
+            hideLeft ? left : right,
+            { type: 'missing_multiplication', known: hideLeft ? right : left, total, hideLeft },
+        );
+    }
+    return createProblem(`${left} * ${right}`, total, { type: 'multiplication', left, right });
+}
+
 const generateSingleOperationProblem = (settings: Constraints): Problem => {
     const allowedOperations = settings.allowedOperations.filter(op => ['+', '-', '*', '/'].includes(op));
     if (allowedOperations.length === 0) {
@@ -2344,42 +2624,22 @@ const generateSingleOperationProblem = (settings: Constraints): Problem => {
                 ? settings.allowedMultiplicationTables
                 : undefined;
             const maxOperand = settings.maxMulOperand ?? settings.maxOneNumberInMul;
-            const tableLimit = settings.schoolGrade === 'grade4' ? Math.min(10, maxOperand) : maxOperand;
-            const tableOperand = tables?.length ? randomChoice(tables) : null;
-            const otherOperand = randomInt(1, tableLimit);
-            const shouldSwapTableOperand = tableOperand !== null && Math.random() < 0.5;
-            const left = tableOperand === null
-                ? randomInt(1, tableLimit)
-                : shouldSwapTableOperand
-                    ? otherOperand
-                    : tableOperand;
-            const right = tableOperand === null
-                ? otherOperand
-                : shouldSwapTableOperand
-                    ? tableOperand
-                    : otherOperand;
-            const result = left * right;
-
-            if (result > settings.maxMulProduct) continue;
-            if (generateMissing) {
-                const hideLeft = tableOperand === null
-                    ? Math.random() < 0.5
-                    : left !== tableOperand;
-                return createProblem(
-                    hideLeft ? `? * ${right} = ${result}` : `${left} * ? = ${result}`,
-                    hideLeft ? left : right,
-                    { type: 'missing_multiplication', known: hideLeft ? right : left, total: result, hideLeft },
-                );
-            }
-            return createProblem(`${left} * ${right}`, result, { type: 'multiplication', left, right });
+            const tableLimit = maxOperand;
+            const [tableOperand,otherOperand] = settings.schoolGrade && settings.schoolGrade !== 'grade1'
+                ? tablePair(settings,false)
+                : [tables?.length ? randomChoice(tables) : null, randomInt(1, tableLimit)];
+            const factor = tableOperand ?? randomInt(1, tableLimit);
+            if (factor * otherOperand > settings.maxMulProduct) continue;
+            return multiplicationFact(factor, otherOperand, generateMissing, tableOperand !== null);
         }
 
         if (op === '/') {
             const divisors = settings.allowedDivisionDivisors?.length
                 ? settings.allowedDivisionDivisors
                 : undefined;
-            const divisor = divisors?.length ? randomChoice(divisors) : randomInt(1, settings.maxDivisor);
-            const quotient = randomInt(1, settings.maxDivisionResult ?? 10);
+            const [divisor,quotient] = settings.schoolGrade && settings.schoolGrade !== 'grade1'
+                ? tablePair(settings,true)
+                : [divisors?.length ? randomChoice(divisors) : randomInt(1, settings.maxDivisor), randomInt(1, settings.maxDivisionResult ?? 10)];
             const dividend = divisor * quotient;
 
             if (divisor > settings.maxDivisor) continue;

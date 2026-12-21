@@ -1,3 +1,12 @@
+import { forRegion } from './lib/express/grades';
+import type { SchoolGrade } from './lib/types';
+import { correctCount, learning } from './lib/express/growth';
+import { speechPreferences } from './lib/learning';
+import { earnings } from './lib/express/economy';
+import { permissions } from './lib/express/topics';
+import { clearDraft, practiceDraft, newSeriesId } from './lib/draft';
+import { adjustPractice } from './lib/generator';
+import './learning.css';
 import { lazy, Suspense, useState, useEffect, useCallback, useMemo } from 'react';
 import { App as CapApp } from '@capacitor/app';
 import { getProfiles, setActiveProfileId, getActiveProfileId, saveProfile } from './lib/storage';
@@ -14,9 +23,9 @@ import { type BasketballProgress } from './lib/basketballPhysics';
 import { type TankPeer } from './components/TankLobby';
 import { NearbyTank } from './lib/nearbyTank';
 
+const Express = lazy(() => import('./components/express/Express'));
 const SettingsForm = lazy(() => import('./components/SettingsForm'));
 const GameSession = lazy(() => import('./components/GameSession'));
-const IndianMultiplicationSession = lazy(() => import('./components/IndianMultiplicationSession'));
 const GridPuzzleSession = lazy(() => import('./components/GridPuzzleSession'));
 const PlatformAdventureSession = lazy(() => import('./components/PlatformAdventureSession'));
 const Summary = lazy(() => import('./components/Summary'));
@@ -30,7 +39,7 @@ const TankLobby = lazy(() => import('./components/TankLobby'));
 const TankGame = lazy(() => import('./components/TankGame'));
 
 // Simple Route Enum
-type Screen = 'PROFILE' | 'SETTINGS' | 'GAME' | 'SUMMARY' | 'REWARD_GAME_SELECT' | 'BASKETBALL' | 'BASKETBALL_BONUS' | 'TANK_LOBBY' | 'TANK_GAME' | 'TUTORIAL_LIBRARY' | 'TUTORIAL' | 'PROGRESS' | 'CONTENT';
+type Screen = 'EXPRESS' | 'PROFILE' | 'SETTINGS' | 'GAME' | 'SUMMARY' | 'REWARD_GAME_SELECT' | 'BASKETBALL' | 'BASKETBALL_BONUS' | 'TANK_LOBBY' | 'TANK_GAME' | 'TUTORIAL_LIBRARY' | 'TUTORIAL' | 'PROGRESS' | 'CONTENT';
 
 function App() {
   const [splashDone, setSplashDone] = useState(false);
@@ -62,7 +71,21 @@ function App() {
     }
   }, []);
 
-  const handleProfileSelect = (profile: Profile) => {
+  const [visit, setVisit] = useState<SchoolGrade>();
+  const playing = useMemo(() => currentProfile && visit ? forRegion(currentProfile, visit) ?? currentProfile : currentProfile,
+    [currentProfile, visit]);
+  const practiceId = currentProfile && visit ? currentProfile.id + '.review.' + visit : currentProfile?.id;
+  const handleProfileSelect = async (profile: Profile) => {
+    setVisit(undefined);
+    if (profile.mode === 'school' && !profile.previousGrades) {
+      try {
+        const { restoreGrades } = await import('./lib/express/store');
+        profile = await restoreGrades(profile);
+      } catch {
+        // A storage failure must not block ordinary training.
+        console.warn('Staršie svety sa nepodarilo načítať.');
+      }
+    }
     setCurrentProfile(profile);
     setActiveProfileId(profile.id);
     setScreen('SETTINGS'); // Go to settings/menu after profile
@@ -77,11 +100,35 @@ function App() {
     setGameResults([]);
   };
 
-  const handleGameComplete = (completed: TrainingResult[]) => {
-    const results = [...gameResults, ...completed];
+  const [fromExpress,setFromExpress] = useState(false);
+  const [earnedCoins, setEarnedCoins] = useState(0);
+  const handleGameComplete = (results: TrainingResult[]) => {
     if (currentProfile && results.length > 0) {
-      const updatedProfile = updateProfileProgress(currentProfile, results);
+      const latest = getProfiles().find(p => p.id === currentProfile.id) ?? currentProfile;
+      const updatedProfile = updateProfileProgress(latest, results, seriesId);
+      const session = updatedProfile.progress?.sessionHistory?.find(item => item.id === seriesId);
+      if (updatedProfile === latest && session) {
+        clearDraft(practiceId!);
+        setGameResults(session.results);
+        setEarnedCoins(session.express?.coins ?? 0);
+        setScreen('SUMMARY');
+        return;
+      }
+      const coins = latest.expressEnabled === false ? 0 : earnings(results, latest.expressPace);
+      if (session && latest.expressEnabled !== false) {
+        const { region } = permissions(playing!);
+        session.express = { region, coins };
+        if (coins) updatedProfile.pendingCoins = [...(latest.pendingCoins ?? []),
+          { id: seriesId, region, amount: coins, time: Date.parse(session.completedAt), learning: learning(results), correct: correctCount(results) }];
+      }
       saveProfile(updatedProfile);
+      clearDraft(practiceId!);
+      setEarnedCoins(coins);
+      if (coins) {
+        // The profile retains unpaid receipts if the app closes before IndexedDB commits.
+        void import('./lib/express/store').then(({updateWorld}) => updateWorld(latest.id, undefined, false, permissions(playing!).region))
+          .catch(error => console.warn('Expres obnoví odmenu pri otvorení mapy.', error));
+      }
       setCurrentProfile(updatedProfile);
     }
 
@@ -90,6 +137,8 @@ function App() {
   };
 
   const handleBackToMenu = useCallback(() => {
+    setVisit(undefined);
+    setFromExpress(false);
     setInitialProblems([]);
     setGameSettings(null);
     setScreen('SETTINGS');
@@ -109,8 +158,13 @@ function App() {
       setScreen('REWARD_GAME_SELECT');
       return;
     }
+    if (fromExpress) {
+      setFromExpress(false);
+      setScreen('EXPRESS');
+      return;
+    }
     handleBackToMenu();
-  }, [gameResults, problemCount, initialProblems.length, handleBackToMenu]);
+  }, [fromExpress, gameResults, problemCount, initialProblems.length, handleBackToMenu]);
 
   const handleBonusComplete = (results: TrainingResult[]) => {
     if (results.length === 3 && results.every(result => result.correct)) {
@@ -128,11 +182,13 @@ function App() {
   const handleRequestGameExit = useCallback(() => {
     const shouldExit = window.confirm('Naozaj chceš ukončiť počítanie? Rozpracované príklady sa stratia.');
     if (!shouldExit) return;
+    if (currentProfile) clearDraft(practiceId!);
 
     setInitialProblems([]);
     setGameSettings(null);
-    setScreen('SETTINGS');
-  }, []);
+    setScreen(fromExpress?'EXPRESS':'SETTINGS');
+    setFromExpress(false);
+  }, [currentProfile,fromExpress,practiceId]);
 
   const handlePracticeRecommended = (results: TrainingResult[]) => {
     const recommendedProblems = currentProfile
@@ -145,7 +201,7 @@ function App() {
 
     if (recommendedProblems.length === 0) return;
 
-    setInitialProblems(recommendedProblems);
+    setInitialProblems(activeConstraints ? recommendedProblems.map(p => adjustPractice(p,activeConstraints)) : recommendedProblems);
     setProblemCount(recommendedProblems.length);
     setPracticeStyle('classic');
     setGameSettings(null);
@@ -159,7 +215,7 @@ function App() {
     const recommendedProblems = createRecommendedProblemsFromProgress(currentProfile.progress);
     if (recommendedProblems.length === 0) return;
 
-    setInitialProblems(recommendedProblems);
+    setInitialProblems(activeConstraints ? recommendedProblems.map(p => adjustPractice(p,activeConstraints)) : recommendedProblems);
     setProblemCount(recommendedProblems.length);
     setPracticeStyle('classic');
     setGameSettings(null);
@@ -185,7 +241,7 @@ function App() {
     const recommendedProblems = createRecommendedProblemsForTopic(topic);
     if (recommendedProblems.length === 0) return;
 
-    setInitialProblems(recommendedProblems);
+    setInitialProblems(activeConstraints ? recommendedProblems.map(p => adjustPractice(p,activeConstraints)) : recommendedProblems);
     setProblemCount(recommendedProblems.length);
     setPracticeStyle('classic');
     setGameSettings(null);
@@ -195,7 +251,8 @@ function App() {
 
   const handleResetProgress = () => {
     if (!currentProfile) return;
-    const updatedProfile = { ...currentProfile, progress: undefined };
+    const latest = getProfiles().find(p => p.id === currentProfile.id) ?? currentProfile;
+    const updatedProfile = { ...latest, progress: undefined };
     saveProfile(updatedProfile);
     setCurrentProfile(updatedProfile);
   };
@@ -229,7 +286,7 @@ function App() {
       handleSummaryContinue();
       return;
     }
-    if (screen === 'REWARD_GAME_SELECT' || screen === 'BASKETBALL' || screen === 'BASKETBALL_BONUS' || screen === 'TANK_LOBBY' || screen === 'TANK_GAME') {
+    if (screen === 'EXPRESS' || screen === 'REWARD_GAME_SELECT' || screen === 'BASKETBALL' || screen === 'BASKETBALL_BONUS' || screen === 'TANK_LOBBY' || screen === 'TANK_GAME') {
       handleBackToMenu();
       return;
     }
@@ -265,10 +322,11 @@ function App() {
   };
 
   const activeConstraints = useMemo(() => currentProfile ? resolveProfileConstraints(currentProfile) : null, [currentProfile]);
-  const { latticeProblems, otherProblems } = useMemo(() => ({
-    latticeProblems: initialProblems.filter(problem => problem.metadata?.type === 'indian_multiplication'),
-    otherProblems: initialProblems.filter(problem => problem.metadata?.type !== 'indian_multiplication'),
-  }), [initialProblems]);
+  const draft = useMemo(() => screen === 'GAME' && currentProfile?.mode === 'school' && gameSettings
+    && practiceStyle === 'classic' && !initialProblems.length
+    ? practiceDraft(practiceId!, gameSettings) : undefined,
+    [screen, currentProfile, practiceId, gameSettings, practiceStyle, initialProblems]);
+  const seriesId = useMemo(() => screen === 'GAME' ? draft?.seriesId ?? newSeriesId() : '', [screen, draft]);
   const activeGameSettings = gameSettings ?? (initialProblems.length > 0 ? (activeConstraints ?? currentProfile?.settings ?? null) : null);
   // Bonusový GameSession musí dostať stabilný objekt. Inak jeho generovací efekt
   // pri každom renderi vytvorí nové príklady a prepína typ klávesnice.
@@ -279,50 +337,68 @@ function App() {
     ? getTutorialCatalogForGrade(currentProfile.schoolSettings?.grade ?? 'grade4')
     : [];
 
+  const young = playing?.mode === 'school' && ['grade1', 'grade2'].includes(playing.schoolSettings?.grade ?? '');
+  const { readingVoice, praiseVoice } = speechPreferences(currentProfile);
   return (
-    <div className="app-container">
+    <div className="app-container" data-large={currentProfile?.largeControls ?? young} data-buddy={currentProfile?.buddy ?? true}>
       {!splashDone && <SplashScreen onDone={() => setSplashDone(true)} />}
 
-      {screen !== 'PROFILE' && (
+      {screen !== 'PROFILE' && screen !== 'EXPRESS' && screen !== 'GAME' && screen !== 'SETTINGS' && screen !== 'BASKETBALL_BONUS' && screen !== 'BASKETBALL' && screen !== 'TANK_GAME' && (
         <header style={{ marginBottom: '0.25rem', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
           <SingerLandLogo subtitle="matematik" size="md" />
         </header>
       )}
 
-      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto' }} key={screen}>
         <Suspense fallback={<div style={{ padding: '1rem', color: '#94a3b8' }}>Načítavam...</div>}>
           {screen === 'PROFILE' && (
             <ProfileSelector onSelect={handleProfileSelect} />
           )}
+          {screen === 'EXPRESS' && currentProfile && (
+            <Express key={permissions(playing!).region} owner={currentProfile} profile={playing!}
+              onVisit={grade => setVisit(grade === currentProfile.schoolSettings?.grade ? undefined : grade)}
+              onProfile={setCurrentProfile} onExit={handleBackToMenu} onPractice={()=>{
+              if (!playing || !permissions(playing).topics.length) return;
+              const constraints = resolveProfileConstraints(playing);
+              setFromExpress(true);
+              handleStartGame(constraints.problemCount || 10,'classic',constraints);
+            }} />
+          )}
           {screen === 'SETTINGS' && currentProfile && (
             <SettingsForm
               profile={currentProfile}
-              onSave={(p) => {
+              onSave={(settings) => {
+                // A background world transaction may already have acknowledged a receipt.
+                // Settings never own the receipt queue or training history.
+                const latest = getProfiles().find(item => item.id === settings.id);
+                const p = latest ? {
+                  ...settings, pendingCoins: latest.pendingCoins, progress: latest.progress,
+                } : settings;
                 saveProfile(p);
                 setCurrentProfile(p);
+                if (p.expressEnabled !== false && (p.schoolSettings !== currentProfile.schoolSettings ||
+                    p.settings !== currentProfile.settings || p.expressEnabled !== currentProfile.expressEnabled)) {
+                  // If a write is interrupted, opening the map retries from the saved profile.
+                  const changedGrade = p.mode === 'school' && p.schoolSettings?.grade !== currentProfile.schoolSettings?.grade;
+                  const region = permissions(p).region;
+                  void import('./lib/express/store').then(({updateWorld}) => updateWorld(p.id, undefined, !changedGrade, region))
+                    .catch(error => console.warn('Expres obnoví výber pri otvorení mapy.', error));
+                }
               }}
+              onExpress={() => { setVisit(undefined); setScreen('EXPRESS'); }}
               onStart={handleStartGame}
               onStartRecommended={handlePracticeFromProgress}
               onOpenProgress={() => setScreen('PROGRESS')}
               onOpenContent={() => setScreen('CONTENT')}
               onLogout={handleLogout}
               onOpenTutorialLibrary={handleOpenTutorialLibrary}
+              onLatticeTutorial={() => handleOpenTutorial('grade3_indian_multiplication_intro')}
             />
           )}
           {screen === 'GAME' && currentProfile && activeGameSettings && (
-            (initialProblems.length === 0 && activeGameSettings.schoolTopics?.includes('indian_multiplication'))
-              || (latticeProblems.length > 0 && gameResults.length === 0) ? (
-              <IndianMultiplicationSession
-                totalProblems={problemCount}
-                initialProblems={latticeProblems}
-                onComplete={results => {
-                  if (otherProblems.length > 0) setGameResults(results);
-                  else handleGameComplete(results);
-                }}
-                onExit={handleRequestGameExit}
-              />
-            ) : practiceStyle === 'platform_adventure' && initialProblems.length === 0 ? (
+            practiceStyle === 'platform_adventure' && initialProblems.length === 0 ? (
               <PlatformAdventureSession
+                voice={readingVoice} praiseVoice={praiseVoice}
                 settings={activeGameSettings ?? currentProfile.settings}
                 totalProblems={problemCount || activeGameSettings?.problemCount || 10}
                 onComplete={handleGameComplete}
@@ -336,20 +412,35 @@ function App() {
                 onExit={handleRequestGameExit}
               />
             ) : (
-              <GameSession
+              <GameSession draft={draft} voice={readingVoice} praiseVoice={praiseVoice}
                 settings={activeGameSettings ?? currentProfile.settings}
-                totalProblems={otherProblems.length || problemCount || activeGameSettings?.problemCount || 10}
-                initialProblems={otherProblems}
+                totalProblems={initialProblems.length || problemCount || activeGameSettings?.problemCount || 10}
+                initialProblems={initialProblems}
                 onComplete={handleGameComplete}
                 onExit={handleRequestGameExit}
               />
             )
           )}
           {screen === 'SUMMARY' && (
-            <Summary
+            <Summary fromExpress={fromExpress} coins={gameResults.length ? earnedCoins : 0}
+              onCorrect={activeGameSettings?.trainingMode === 'test' ? () => {
+                const missed = gameResults.filter(r => !r.correct).map(r => r.problem);
+                setInitialProblems(missed);
+                setProblemCount(missed.length);
+                setGameSettings({...activeGameSettings, trainingMode:'learn', latticeMode:'solo'});
+                setPracticeStyle('classic');
+                setGameResults([]);
+                setScreen('GAME');
+              } : undefined}
+              praiseVoice={praiseVoice} profile={playing}
+              reward={initialProblems.length === 0 && [20, 50].includes(problemCount) && gameResults.length === problemCount && gameResults.every(r => r.correct)}
+              onRepeat={() => {
+                setGameResults([]);
+                setScreen('GAME');
+              }}
               results={gameResults}
               onBack={handleSummaryContinue}
-              onPracticeRecommended={handlePracticeRecommended}
+              onPracticeRecommended={currentProfile?.mode === 'school' ? undefined : handlePracticeRecommended}
             />
           )}
           {screen === 'REWARD_GAME_SELECT' && (
@@ -376,7 +467,8 @@ function App() {
               local={{ name: currentProfile.name, money: rewardMoney, completedAt: rewardCompletedAt }}
               peer={tankPeer}
               localMode={tankLocalMode}
-              onExit={() => { void NearbyTank.stop(); handleBackToMenu(); }}
+              grade={currentProfile.mode === 'school' ? currentProfile.schoolSettings?.grade : undefined}
+              onExit={() => { if (!tankLocalMode) void NearbyTank.stop(); handleBackToMenu(); }}
             />
           )}
           {screen === 'BASKETBALL' && (
@@ -393,10 +485,7 @@ function App() {
             />
           )}
           {screen === 'BASKETBALL_BONUS' && currentProfile && bonusGameSettings && (
-            bonusGameSettings.schoolTopics?.includes('indian_multiplication') ? (
-              <IndianMultiplicationSession totalProblems={3} onComplete={handleBonusComplete} onExit={handleBonusExit} />
-            ) : (
-              <GameSession
+              <GameSession voice={readingVoice} praiseVoice={praiseVoice}
                 key="basketball-bonus-practice"
                 settings={bonusGameSettings}
                 totalProblems={3}
@@ -404,7 +493,6 @@ function App() {
                 onComplete={handleBonusComplete}
                 onExit={handleBonusExit}
               />
-            )
           )}
           {screen === 'TUTORIAL_LIBRARY' && currentProfile && (
             <TutorialLibrary
@@ -417,6 +505,15 @@ function App() {
           {screen === 'TUTORIAL' && tutorialScript && (
             <MethodHelp
               script={tutorialScript}
+              onExplore={() => {
+                if (currentProfile) {
+                  const latest = getProfiles().find(p => p.id === currentProfile.id) ?? currentProfile;
+                  const updated = {...latest, explorer:true};
+                  saveProfile(updated);
+                  setCurrentProfile(updated);
+                }
+                handleBackToMenu();
+              }}
               onBack={() => setScreen('TUTORIAL_LIBRARY')}
             />
           )}

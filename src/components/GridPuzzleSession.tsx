@@ -1,3 +1,4 @@
+import LearningAid, { Listen } from './LearningAid';
 import React, { useState } from 'react';
 import { ArrowRight, CheckCircle, Delete, XCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -40,6 +41,11 @@ const GridPuzzleSession: React.FC<Props> = ({ settings, totalProblems, onComplet
     const [activeBlank, setActiveBlank] = useState<GridPuzzleCellId | null>(null);
     const [wrongBlanks, setWrongBlanks] = useState<GridPuzzleCellId[]>([]);
     const [attemptsByBlank, setAttemptsByBlank] = useState<Record<GridPuzzleCellId, number>>(() => createAttemptState(puzzle));
+    const [helped, setHelped] = useState<GridPuzzleCellId[]>([]);
+    const showHelp = (cell: GridPuzzleCellId) => {
+        setHelpBlank(cell);
+        setHelped(previous => [...new Set([...previous,cell])]);
+    };
     const [helpBlank, setHelpBlank] = useState<GridPuzzleCellId | null>(null);
     const [results, setResults] = useState<TrainingResult[]>([]);
     const [message, setMessage] = useState('');
@@ -58,7 +64,7 @@ const GridPuzzleSession: React.FC<Props> = ({ settings, totalProblems, onComplet
     const selectBlank = (cell: GridPuzzleCellId) => {
         setActiveBlank(cell);
         if ((attemptsByBlank[cell] ?? 0) >= 2) {
-            setHelpBlank(cell);
+            showHelp(cell);
         }
     };
 
@@ -89,6 +95,8 @@ const GridPuzzleSession: React.FC<Props> = ({ settings, totalProblems, onComplet
             problem,
             userAnswer: answers[blank] === '' ? '' : userAnswer,
             correct,
+            mistakes: attemptsByBlank[blank],
+            support: !correct ? 'missed' : helped.includes(blank) ? 'hint' : attemptsByBlank[blank] ? 'corrected' : 'independent',
             diagnosis: diagnosis?.message,
             diagnosisCode: diagnosis?.code,
             diagnosisTitle: diagnosis?.title,
@@ -106,6 +114,7 @@ const GridPuzzleSession: React.FC<Props> = ({ settings, totalProblems, onComplet
         setResults(nextResults);
         setPuzzleIndex(prev => prev + 1);
         setPuzzle(nextPuzzle);
+        setHelped([]);
         setAnswers(createBlankState(nextPuzzle));
         setActiveBlank(null);
         setWrongBlanks([]);
@@ -297,7 +306,8 @@ const GridPuzzleSession: React.FC<Props> = ({ settings, totalProblems, onComplet
                                 Riešiš: {formatExpression(helpProblem.expression)}
                             </div>
                             <div style={{ color: '#e2e8f0', lineHeight: 1.4 }}>
-                                {helpExplanation.hint}
+                                {helpExplanation.hint} <Listen text={helpExplanation.hint}/>
+                                <LearningAid key={helpBlank} problem={helpProblem} level={2}/>
                             </div>
                         </motion.div>
                     )}
@@ -305,6 +315,7 @@ const GridPuzzleSession: React.FC<Props> = ({ settings, totalProblems, onComplet
             </div>
 
             <div className="w-full" style={{ maxWidth: '420px', marginTop: '1rem', flex: '0 0 auto' }}>
+                {trainingMode === 'learn' && activeBlank && <button className="soft" onClick={() => showHelp(activeBlank)}>💡 Pomôž mi</button>}
                 <div className="keypad-grid">
                     {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => (
                         <button key={n} className="btn keypad-btn" onClick={() => handleKey(n.toString())}>{n}</button>

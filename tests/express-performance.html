@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="sk">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expres · meranie výkonu mapy</title>
+<style>
+    body { margin: 0; background: #152f59; color: white; font: 16px system-ui; }
+    canvas { display: block; width: 100%; height: calc(100dvh - 128px); }
+    pre { margin: 10px; font-size: 13px; }
+</style>
+<canvas aria-label="Skúšobná mapa"></canvas>
+<pre>Pripravujem meranie…</pre>
+<script type="module">
+    import { createWorld, key, steamTrain, trains } from '../src/lib/express/world.ts';
+    import { catalog } from '../src/lib/express/topics.ts';
+    import { depart } from '../src/lib/express/journey.ts';
+    import { paint } from '../src/components/express/landscape.ts';
+    import { planScenery } from '../src/components/express/scenery.ts';
+    import { qualities, nextFrame } from '../src/components/express/quality.ts';
+
+    // Disposable fixture, no profile or IndexedDB access.
+    const w = createWorld('grade5', catalog('grade5'), 42);
+    const [home, town] = w.cities;
+    for (const city of w.cities)
+        city.growth = { correct: 200, examples: [], days: Array(14).fill('day'), deliveries: 0 };
+    for (let i = 1; i <= 3; i++) {
+        const p = { x: home.x, y: home.y - i };
+        w.occupied.push(key(p));
+        w.tracks[key(p)] = { ...p, shape: 'straight', rotation: 0, material: 'fast' };
+    }
+    w.others = [];
+    for (let i = 0; i < 10; i++) {
+        if (i) w.others.push({ train: w.train });
+        w.train = { ...steamTrain(), id: 'test-' + i, station: i % 2 ? town.id : 'home' };
+        depart(w, i % 2 ? 'home' : town.id, -(i + 1) * 60000);
+    }
+    const scenery = planScenery(w);
+    const original = JSON.stringify(w);
+    const canvas = document.querySelector('canvas');
+    const ctx = canvas.getContext('2d');
+    const output = document.querySelector('pre');
+    const width = canvas.clientWidth, height = canvas.clientHeight;
+    const cam = { x: home.x, y: home.y - 2, zoom: 28 };
+    const results = [];
+    const raf = () => new Promise(resolve => requestAnimationFrame(resolve));
+    const format = () => results.map(r => r.label + '   ' + r.fps + ' FPS   p95 ' + r.p95 + ' ms').join('\n');
+    for (const [level, preset] of Object.entries(qualities)) {
+        const ratio = Math.min(devicePixelRatio, preset.pixelRatio);
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        output.textContent = '10 vlakov · meriam ' + preset.label + '…\n' + format();
+        const layer = {};
+        const stamps = [];
+        const start = await raf();
+        let deadline = -Infinity;
+        while (true) {
+            const now = await raf();
+            if (document.hidden || width !== canvas.clientWidth || height !== canvas.clientHeight)
+                throw Error('Zobrazenie sa zmenilo. Obnov stránku.');
+            if (now < deadline - 1) continue;
+            const elapsed = now - start;
+            paint(ctx, w, cam, home, width, height, elapsed / 1000, undefined, undefined,
+                { season: 'summer', night: false }, scenery, elapsed * 45, level, layer);
+            deadline = nextFrame(deadline, now, preset.fps);
+            if (elapsed < 1000) continue;
+            stamps.push(now);
+            if (now - stamps[0] >= 4000) break;
+        }
+        const intervals = stamps.slice(1).map((t, i) => t - stamps[i]).sort((a,b) => a-b);
+        const fps = 1000 * intervals.length / (stamps.at(-1) - stamps[0]);
+        results.push({ level, label: preset.label, ratio, fps: +fps.toFixed(1),
+            p95: +intervals[Math.ceil(intervals.length * .95) - 1].toFixed(1) });
+        if (trains(w).some(t => t.journey.arrival <= (stamps.at(-1) - start) * 45))
+            throw Error('Vlak dorazil pred koncom merania');
+        if (JSON.stringify(w) !== original) throw Error('Vykreslenie zmenilo svet');
+    }
+    output.textContent = width + ' × ' + height + ' · 10 vlakov\n' + format();
+    window.measurement = { width, height, dpr: devicePixelRatio, results };
+</script>
+</html>

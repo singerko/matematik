@@ -4,7 +4,7 @@ import {
     buildLattice, checkLattice, createLatticeProblem, editLatticeField,
     generateLatticeProblems, INDIAN_MULTIPLICATION_TOPIC, latticeKeyboardDigit, latticePairKey,
 } from '../src/lib/indianMultiplication';
-import { generateProblem } from '../src/lib/generator';
+import { generateMixedSchoolSeries, generateProblem } from '../src/lib/generator';
 import { createFollowUpProblem } from '../src/lib/adaptivePractice';
 import { createRecommendedProblemsForTopic, updateProfileProgress } from '../src/lib/progress';
 import { resolveProfileConstraints } from '../src/lib/profileConstraints';
@@ -103,4 +103,51 @@ test('grade three settings, tutorial, progress and adaptive practice keep the la
     assert.ok(createRecommendedProblemsForTopic(INDIAN_MULTIPLICATION_TOPIC).every(item => item.kind === 'indian_multiplication'));
     const fixed = updateProfileProgress(updated, [{ problem: createLatticeProblem(23, 24), userAnswer: '552', correct: true }]);
     assert.equal(fixed.progress?.hardProblems?.length, 0);
+});
+
+test('grade three preserves all selected topics and the shared training length', () => {
+    for (const latticeMode of ['guided', 'solo', 'test'] as const) {
+        const profile: Profile = {
+            id: 'parent', name: 'Ela', mode: 'school', settings: DEFAULT_SETTINGS,
+            schoolSettings: {
+                ...DEFAULT_SCHOOL_SETTINGS, grade: 'grade3', enabledTopics: ['addition', 'indian_multiplication'],
+                practiceStyle: 'grid_puzzle', trainingMode: 'lightning', problemCount: 10,
+                latticeMode, indianMultiplicationCount: 5,
+            },
+        };
+        const config = resolveProfileConstraints(profile);
+        assert.deepEqual(config.schoolTopics, ['addition', 'indian_multiplication']);
+        assert.equal(config.problemCount, 10);
+        assert.equal(config.latticeMode, latticeMode);
+        assert.equal(config.practiceStyle, 'classic');
+        assert.equal(config.trainingMode, 'lightning');
+
+        const ordinary = resolveProfileConstraints({
+            ...profile, schoolSettings: { ...profile.schoolSettings!, grade: 'grade4' },
+        });
+        assert.deepEqual(ordinary.schoolTopics, ['addition']);
+        assert.equal(ordinary.problemCount, 10);
+        assert.equal(ordinary.latticeMode, undefined);
+        assert.equal(ordinary.practiceStyle, 'grid_puzzle');
+        assert.equal(ordinary.trainingMode, 'lightning');
+    }
+});
+
+test('mixed practice draws only selected topics and counts a whole grid as one task', () => {
+    const settings = resolveProfileConstraints({
+        id: 'mix', name: 'Ela', mode: 'school', settings: DEFAULT_SETTINGS,
+        schoolSettings: { ...DEFAULT_SCHOOL_SETTINGS, grade: 'grade3',
+            enabledTopics: ['word_problem', 'indian_multiplication'], problemCount: 50 },
+    });
+    const tasks = generateMixedSchoolSeries(settings, 50);
+    assert.equal(tasks.length, 50);
+    const pairs = new Set<string>();
+    for (let i = 0; i < tasks.length; i += 2) {
+        const round = tasks.slice(i, i + 2);
+        assert.deepEqual(round.map(task => task.kind).sort(), ['indian_multiplication', 'word_problem']);
+        for (const { metadata } of round) {
+            if (metadata?.type === 'indian_multiplication') pairs.add(latticePairKey(metadata.left, metadata.right));
+        }
+    }
+    assert.equal(pairs.size, 25);
 });

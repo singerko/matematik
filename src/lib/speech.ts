@@ -47,9 +47,11 @@ const processQueue = async () => {
         console.warn('Speech output failed', e);
         current.resolve();
     } finally {
-        isSpeaking = false;
-        queue.shift();
-        processQueue();
+        if (queue[0] === current) {
+            isSpeaking = false;
+            queue.shift();
+            processQueue();
+        }
     }
 };
 
@@ -64,9 +66,10 @@ export const speakText = (text: string, lang: string = 'sk-SK'): Promise<void> =
 };
 
 export const stopSpeech = async () => {
-    queue.length = 0;
+    queue.splice(0).forEach(item => item.resolve());
+    isSpeaking = false;
     try {
-        await TextToSpeech.stop();
+        if (Capacitor.isNativePlatform()) await TextToSpeech.stop();
     } catch {
         // Ignore native stop errors; fallback cancellation is enough on web.
     }
@@ -74,6 +77,4 @@ export const stopSpeech = async () => {
     if (!Capacitor.isNativePlatform() && typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
     }
-
-    isSpeaking = false;
 };

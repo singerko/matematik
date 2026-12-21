@@ -13,7 +13,7 @@ const MathBuddy: React.FC<Props> = ({ mood = 'happy', size = 86, message, compac
     const face = mood === 'thinking' ? '•ᴗ•' : mood === 'encourage' ? '•‿•' : '◕‿◕';
 
     return (
-        <div className={`math-buddy-wrap ${compact ? 'math-buddy-compact' : ''}`} aria-label="Múdra líška Max">
+        <div className={`math-buddy-wrap ${compact ? 'math-buddy-compact' : ''}`} aria-label="Líška Matik">
             <div className={`math-buddy math-buddy-${mood}`} style={{ width: size, height: size }}>
                 <span className="buddy-ear buddy-ear-left" />
                 <span className="buddy-ear buddy-ear-right" />

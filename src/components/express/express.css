@@ -1,0 +1,580 @@
+.express {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+    width: min(100%, 1100px);
+    margin: auto;
+    color: #f8fbff;
+}
+.express header,
+.express footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    text-align: center;
+}
+.express header {
+    font-size: clamp(16px, 4vw, 23px);
+    padding-right: 10px;
+}
+.express button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font: inherit;
+    font-weight: 700;
+    color: white;
+    cursor: pointer;
+    padding: 6px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 14px;
+    background: #294376;
+    border: 1px solid #ffffff44;
+    box-shadow: 0 3px 0 #102249;
+}
+.express button:active {
+    transform: translateY(2px);
+}
+.express-map {
+    position: relative;
+    flex: 1;
+    min-height: 145px;
+    border-radius: 22px;
+    overflow: hidden;
+    border: 3px solid #a3edff;
+}
+.express-map canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+}
+.express-map canvas:active {
+    cursor: grabbing;
+}
+.express-tools {
+    position: absolute;
+    right: 9px;
+    top: 8px;
+    display: grid;
+    gap: 8px;
+}
+.express .hall-button {
+    position: absolute;
+    top: 8px;
+    left: 9px;
+    color: #ffdd73;
+    background: #12375aed;
+}
+.express-tools button {
+    background: #12375aed;
+}
+.express footer {
+    border: 1px solid #51699a;
+    background: linear-gradient(120deg, #223d70, #1b2b56);
+    border-radius: 20px;
+    padding: 10px;
+}
+.express footer div {
+    display: grid;
+    justify-items: center;
+    min-width: 0;
+    gap: 2px;
+}
+.express footer small {
+    font-size: 13px;
+    font-weight: 600;
+    color: #b1d6fa;
+}
+.express footer small:first-child {
+    color: #ffd371;
+}
+.express .express-name {
+    background: none;
+    border: none;
+    box-shadow: none;
+    font-size: 20px;
+    overflow-wrap: anywhere;
+    padding: 0;
+    max-width: 100%;
+}
+.express form {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5px;
+}
+.express input {
+    width: 100%;
+    min-width: 0;
+    font: inherit;
+    color: #12294e;
+    background: white;
+    padding: 8px;
+    border-radius: 10px;
+}
+@media (max-height: 480px) and (min-width: 520px) {
+    .express {
+        display: grid;
+        grid-template-columns: 1fr 200px;
+        grid-template-rows: auto 1fr;
+    }
+    .express header {
+        grid-column: 1/3;
+    }
+    .express footer {
+        flex-wrap: wrap;
+        align-content: center;
+    }
+    .express footer div {
+        order: -1;
+        width: 100%;
+        margin-bottom: 10px;
+    }
+}
+.express .rail-panel,
+.express .workshop,
+.express .rail-shop {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: center;
+}
+.express .rail-row {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    justify-content: space-between;
+}
+.express .rail-row button {
+    flex: 1;
+    font-size: 14px;
+    min-width: 40px;
+}
+.express .rail-row span {
+    font: 24px monospace;
+}
+.express button[aria-pressed='true'] {
+    border: 2px solid #68f5c2;
+    color: #86ffde;
+    background: #155168;
+}
+.express .rail-danger {
+    background: #aa3044;
+    color: white;
+}
+.express .rail-primary {
+    background: #ffc856;
+    color: #243055;
+    box-shadow: 0 3px #bf732e;
+}
+.express button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+.express .rail-shop {
+    width: min(100%, 460px);
+    margin: 0 auto;
+    padding: 10px;
+    grid-column: 1/-1;
+}
+.express .rail-shop button[aria-pressed] {
+    justify-content: space-between;
+    font-size: 14px;
+    padding: 8px;
+}
+.express .rail-shop small,
+.express .workshop small {
+    color: #cef1ff;
+    font-size: 14px;
+}
+.express .rail-controls {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+}
+.express .rail-controls button[aria-pressed="true"] {
+    background: #12645e;
+    border-color: #7ff4d7;
+}
+.express header strong {
+    min-width: 0;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+}
+.express header button {
+    font-size: 15px;
+}
+@media (max-height: 480px) and (min-width: 520px) {
+    .express {
+        grid-template-columns: 1fr 260px;
+    }
+    .express .rail-panel {
+        justify-content: center;
+    }
+    .express footer {
+        padding: 4px;
+    }
+}
+.express .train-panel {
+    display: grid;
+    gap: 6px;
+    padding: 10px 14px;
+    color: white;
+    background: linear-gradient(130deg, #20467b, #182b56);
+    border: 1px solid #5884b3;
+    border-radius: 18px;
+    text-align: center;
+}
+.express .train-panel strong {
+    color: #ffd86a;
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+}
+.express .train-panel button[aria-pressed] {
+    flex: none;
+}
+.express .train-panel small {
+    font-size: 13px;
+    color: #ceecff;
+}
+.express .train-panel select {
+    border-radius: 10px;
+    min-height: 44px;
+    background: #102653;
+    color: white;
+    border: 1px solid #76a3d8;
+    padding: 6px;
+    font: inherit;
+    width: 100%;
+}
+.express .train-panel input {
+    width: 20px;
+    height: 20px;
+    accent-color: #ffc856;
+}
+.express .train-panel label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+.express .train-panel progress {
+    width: 100%;
+    height: 14px;
+    accent-color: #6bfbc3;
+}
+.express .train-panel .rail-row span {
+    font: 600 14px system-ui;
+}
+.express .rail-panel {
+    min-width: 0;
+}
+@media (max-height: 480px) and (min-width: 520px) {
+    .express .rail-panel {
+        max-height: calc(100dvh - 90px);
+        overflow: auto;
+        justify-content: flex-start;
+    }
+    .express .train-panel {
+        padding: 5px;
+        gap: 3px;
+    }
+    .express .rail-row button {
+        font-size: 12px;
+        padding: 3px;
+    }
+}
+.express .order-guide {
+    background: linear-gradient(112deg, #205669, #1c3e6c);
+    border-color: #4bc8ba;
+    justify-content: space-between;
+    padding: 6px 12px;
+}
+.express .order-guide b {
+    white-space: nowrap;
+    color: #ffdc81;
+}
+.express .order-guide small {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+.express .orders h2 {
+    margin: 4px 0;
+}
+.express .order-card {
+    display: grid;
+    gap: 10px;
+    background: linear-gradient(140deg, #214880, #233568);
+    border: 1px solid #5689b4;
+    border-radius: 18px;
+    padding: 16px;
+}
+.express .order-tip {
+    padding: 8px 10px;
+    background: #102a50;
+    border-radius: 12px;
+    color: #baf9e6;
+    line-height: 1.4;
+    font-weight: 700;
+}
+.express .order-tip b {
+    display: block;
+    color: #ffdf8a;
+}
+.express .order-card strong {
+    font-size: 20px;
+    color: #ffdf8a;
+    overflow-wrap: anywhere;
+}
+.express .order-card p {
+    margin: 0;
+}
+
+.express .depot article {
+    display: grid;
+    gap: 7px;
+    text-align: left;
+    padding: 12px;
+    background: linear-gradient(130deg, #224b83, #182954);
+    border: 1px solid #4774ac;
+    border-radius: 20px;
+}
+.express .depot article.chosen {
+    border-color: #64e7c1;
+}
+.express .depot-title {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    text-align: left;
+    min-width: 0;
+}
+.express .depot-title canvas {
+    width: 30%;
+    max-width: 106px;
+    border-radius: 12px;
+    background: linear-gradient(#84ddff, #d6f3ff 48%, #9bc765 50%);
+}
+.express .depot-title b {
+    color: #ffe28c;
+    font-size: 19px;
+}
+.express .depot small {
+    display: block;
+}
+.express .depot progress {
+    width: 100%;
+    accent-color: #68f5c2;
+}
+.express .depot [role=status] {
+    color: #8af9db;
+}
+.express .rail-panel > .rail-row:has(> button:nth-child(5)) button {
+    padding-inline: 2px;
+    font-size: clamp(11px, 3.5vw, 14px);
+}
+.express .train-panel .rail-row strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.express .train-panel .rail-row button {
+    flex: none;
+    padding-inline: 5px;
+}
+
+.express .station-list h2 { margin: 0; font-size: 21px; }
+.express .station-card {
+    display: grid;
+    justify-content: stretch;
+    text-align: left;
+    background: linear-gradient(140deg, #224977, #172953);
+    border-radius: 18px;
+    padding: 12px;
+    gap: 5px;
+}
+.express .town-front {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    overflow-wrap: anywhere;
+}
+.express .town-front canvas {
+    width: 70px;
+    border-radius: 15px;
+    background: linear-gradient(#72c5fa,#d7f5ff 58%,#a2d85f 59%);
+}
+.express .town-front b {
+    color: #ffe189;
+    font-size: 19px;
+}
+.express .town-front small { display: block; margin: 3px 0; }
+.express .growth-target {
+    background: #10254d;
+    border-radius: 12px;
+    display: grid;
+    padding: 8px 10px;
+    gap: 4px;
+    color: #86ffde;
+}
+.express .growth-target progress {
+    width: 100%;
+    accent-color: #57e6bf;
+}
+.express .platforms { font-size: 14px; color: #ffe5a0; }
+
+.express .tour ol {
+    display: grid;
+    gap: 5px;
+    list-style: none;
+    padding: 0;
+    margin: 10px 0 0;
+}
+.express .tour li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #132d59;
+    border-radius: 12px;
+    text-align: left;
+    padding: 9px;
+    overflow-wrap: anywhere;
+}
+.express .tour li[aria-current] {
+    background: #125564;
+    outline: 2px solid #78f3cd;
+}
+.express .tour b {
+    border-radius: 100%;
+    background: #8af6cc;
+    color: #162e58;
+    flex: 0 0 28px;
+    text-align: center;
+    line-height: 28px;
+}
+.express .tour small {display: block;}
+.express .construction {
+    background: linear-gradient(140deg, #155561, #193864);
+}
+
+.express .world-switch {
+    color: #fff;
+    background: #193364;
+    border: 1px solid #94b5ea;
+    border-radius: 12px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px;
+    font: inherit;
+    font-size: clamp(14px, 3.8vw, 18px);
+    font-weight: 700;
+}
+
+.express .festival-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+.express .festival-tabs button[aria-pressed] { justify-content: center; }
+.express .festival-tabs button[aria-pressed="true"] { background: #ffe189; color: #172449; }
+.express .festivals article { grid-template-columns: minmax(0, 1fr); }
+.express .festivals canvas { width: 128px; justify-self: center; }
+.express .festivals progress { display: block; width: 100%; accent-color: #53f5c2; }
+.express .festivals small { color: #d3ecff; }
+
+.express .view-button {
+    position: absolute;
+    top: 61px;
+    left: 9px;
+    background: #12375aed;
+    color: #b8ffdf;
+}
+.express .view-panel {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: grid;
+    gap: 12px;
+    width: min(250px, 94%);
+    max-height: 98%;
+    padding: 14px;
+    overflow-y: auto;
+    background: #152f59f7;
+    border: 1px solid #8ceadc;
+    border-radius: 18px;
+    box-shadow: 0 6px 16px #13274b66;
+}
+.express .view-panel label { display: grid; gap: 4px; font-size: 15px; color: white; }
+.express .view-panel select {
+    min-height: 44px;
+    color: white;
+    background: #2e5084;
+    border: 1px solid #94b5ea;
+    border-radius: 10px;
+    padding: 6px;
+    font: inherit;
+}
+
+/* The committed balance stays readable and reserves its final width throughout. */
+.express .rail-wallet { position: relative; z-index: 3; }
+.rail-balance { display: inline-block; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rail-digit { display: inline-block; }
+.rail-balance[data-credit] { color: #ffea81; }
+.rail-balance[data-credit]::after {
+    content: attr(data-credit) ' 🪙';
+    position: absolute;
+    top: calc(100% + 5px);
+    right: 0;
+    border-radius: 20px;
+    background: #ffe478;
+    color: #532906;
+    border: 2px solid #fff3ad;
+    padding: 3px 9px;
+    box-shadow: 0 3px 0 #b77622, 0 4px 10px #14244166;
+    pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .rail-balance[data-bounce] .rail-digit {
+        animation: express-digit 850ms ease-out;
+        transform-origin: center 70%;
+        text-shadow: 0 1px 3px #642d07;
+    }
+    .rail-balance[data-bounce] > span:first-child {
+        display: inline-block;
+        animation: express-coin 820ms ease-in-out;
+    }
+    .rail-balance[data-bounce]::after {
+        animation: express-credit 1450ms both;
+        transform-origin: top right;
+    }
+}
+@keyframes express-digit {
+    0%, 100% { transform: none; }
+    12% { transform: scale(1.15, .65); }
+    29% { transform: translateY(-4px) scale(1.35, 1.8) rotate(-8deg); color: white; }
+    48% { transform: translateY(3px) scale(1.15, .7); }
+    65% { transform: translateY(-2px) scale(1.15, 1.35) rotate(5deg); }
+    83% { transform: scale(1.08, .9); }
+}
+@keyframes express-coin {
+    40% { transform: translateY(-4px) rotateY(360deg) scale(1.5); }
+    75% { transform: rotateY(720deg) scale(.9); }
+    100% { transform: rotateY(720deg); }
+}
+@keyframes express-credit {
+    0% { opacity: 0; transform: scale(.4); }
+    18% { opacity: 1; transform: scale(1.14) rotate(-5deg); }
+    35%, 78% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: translateY(-8px) scale(.8); }
+}

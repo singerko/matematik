@@ -1,6 +1,10 @@
+import { speechPreferences } from '../lib/learning';
+import ExpressSettings from './express/ExpressSettings';
+import ParentPin from './ParentPin';
+import { loadDraft, clearDraft } from '../lib/draft';
 import { DEFAULT_INDIAN_MULTIPLICATION_COUNT } from '../lib/indianMultiplication';
 import React, { useEffect, useState } from 'react';
-import { BarChart3, BookOpen, Settings, Play, LogOut } from 'lucide-react';
+import { TrainFront, Gamepad2, Target, Trophy, Pencil, BarChart3, BookOpen, Settings, Play, LogOut } from 'lucide-react';
 import { motion } from 'framer-motion';
 import {
     type Constraints,
@@ -16,7 +20,8 @@ import {
     type UnitConversionCategory,
     DEFAULT_SCHOOL_SETTINGS,
 } from '../lib/types';
-import { createDefaultSchoolSettings, getGradeCapabilities } from '../lib/schoolRules';
+import { changeGrade, grades } from '../lib/express/grades';
+import { getGradeCapabilities } from '../lib/schoolRules';
 import { MULTIPLICATION_TABLE_TOPICS } from '../lib/schoolRules';
 import { resolveProfileConstraints } from '../lib/profileConstraints';
 import { getTutorialCatalogForGrade } from '../lib/tutorials/catalog';
@@ -24,43 +29,22 @@ import { getWeakestProgressTopics } from '../lib/progress';
 import { getTopicLabel } from '../lib/explanations';
 import MathBuddy from './MathBuddy';
 
-const SCHOOL_TOPIC_LABELS: Record<SchoolTopic, string> = {
-    addition: 'Sčítanie',
-    subtraction: 'Odčítanie',
-    multiplication: 'Násobenie',
-    division: 'Delenie',
-    large_multiplication: 'Trojmiestne × jednomiestne',
-    indian_multiplication: 'Indické násobenie',
-    large_division: 'Trojmiestne : jednomiestne',
-    indian_division: 'Indické delenie',
-    long_division: 'Klasické písomné delenie',
-    word_problem: 'Slovné úlohy',
-    order_operations: 'Poradie operácií',
-    divisibility: 'Deliteľnosť',
-    multiples_divisors: 'Násobky a delitele',
-    fractions_intro: 'Zlomky',
-    decimals_intro: 'Desatinné čísla',
-    cube_solids: 'Telesá z kociek',
-    coin_equations: 'Mincové rovnice',
-    egyptian_fractions: 'Egyptské delenie chlebov',
-    number_comparison: 'Porovnávanie čísel',
-    rounding: 'Zaokrúhľovanie',
-    unit_conversion: 'Premena jednotiek',
-    geometry_area: 'Geometria - plocha',
-    roman_numerals: 'Rímske číslice',
-    money_coins: 'Peniaze - Mince',
-    logical_sequences: 'Logické postupnosti',
-    multiplication_table_1: 'Násobilka 1',
-    multiplication_table_2: 'Násobilka 2',
-    multiplication_table_3: 'Násobilka 3',
-    multiplication_table_4: 'Násobilka 4',
-    multiplication_table_5: 'Násobilka 5',
-    multiplication_table_6: 'Násobilka 6',
-    multiplication_table_7: 'Násobilka 7',
-    multiplication_table_8: 'Násobilka 8',
-    multiplication_table_9: 'Násobilka 9',
-    multiplication_table_10: 'Násobilka 10',
-};
+import { SCHOOL_TOPIC_LABELS } from '../lib/topicLabels';
+import { generateProblem } from '../lib/generator';
+
+function TopicPreview({ profile, topic }: { profile: Profile; topic: SchoolTopic }) {
+    const [example] = useState(() => {
+        try {
+            const config = resolveProfileConstraints({ ...profile, schoolSettings: {
+                ...profile.schoolSettings!, enabledTopics: [topic],
+            } });
+            return generateProblem(config).expression.replaceAll('*', '×');
+        } catch {
+            return 'Skontrolujte číselné rozsahy.';
+        }
+    });
+    return <small className="topic-example">{example}</small>;
+}
 
 const getSchoolTopicLabel = (topic: SchoolTopic, _grade: SchoolGrade) => {
     return SCHOOL_TOPIC_LABELS[topic];
@@ -69,7 +53,7 @@ const getSchoolTopicLabel = (topic: SchoolTopic, _grade: SchoolGrade) => {
 const GROUPED_SCHOOL_TOPICS: Array<{ title: string; topics: SchoolTopic[] }> = [
     { title: 'Sčítanie a odčítanie', topics: ['addition', 'subtraction'] },
     { title: 'Malá násobilka', topics: MULTIPLICATION_TABLE_TOPICS },
-    { title: 'Násobenie', topics: ['multiplication', 'large_multiplication'] },
+    { title: 'Násobenie', topics: ['multiplication', 'indian_multiplication', 'large_multiplication'] },
     { title: 'Delenie', topics: ['division', 'large_division', 'indian_division', 'long_division'] },
 ];
 
@@ -93,8 +77,10 @@ const getSchoolTopicOptionLabel = (topic: SchoolTopic, grade: SchoolGrade) => {
 
 interface Props {
     profile: Profile;
+    onExpress: () => void;
     onSave: (updatedProfile: Profile) => void;
     onStart: (count: number, style: PracticeStyle, settingsForGame?: Constraints) => void;
+    onLatticeTutorial: () => void;
     onStartRecommended: () => void;
     onOpenProgress: () => void;
     onOpenContent: () => void;
@@ -102,7 +88,9 @@ interface Props {
     onOpenTutorialLibrary: () => void;
 }
 
-const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecommended, onOpenProgress, onOpenContent, onLogout, onOpenTutorialLibrary }) => {
+const HallOfFame = React.lazy(() => import('./express/HallOfFame'));
+
+const SettingsForm: React.FC<Props> = ({ profile, onExpress, onSave, onStart, onStartRecommended, onOpenProgress, onOpenContent, onLogout, onOpenTutorialLibrary, onLatticeTutorial }) => {
     const [settings, setSettings] = useState<Constraints>(profile.settings);
     const [localSchoolSettings, setLocalSchoolSettings] = useState<SchoolSettings>(profile.schoolSettings ?? DEFAULT_SCHOOL_SETTINGS);
     const [localInputs, setLocalInputs] = useState({
@@ -146,18 +134,17 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
         schoolSettings,
     };
     const schoolCapabilities = getGradeCapabilities(schoolSettings.grade);
+    const latticeActive = effectiveMode === 'school' && schoolSettings.grade === 'grade3'
+        && schoolSettings.enabledTopics.includes('indian_multiplication');
+    const onlyLattice = latticeActive && schoolSettings.enabledTopics.length === 1;
+    const latticeModes = { adaptive: 'Postupne menej pomoci', guided: 'Poďme spolu', solo: 'Skúsim sám', test: 'Otestuj ma' };
     const latticeCount = schoolSettings.indianMultiplicationCount ?? DEFAULT_INDIAN_MULTIPLICATION_COUNT;
     const tutorialCategories = getTutorialCatalogForGrade(schoolSettings.grade);
     const weakestProgressTopics = getWeakestProgressTopics(liveProfile.progress);
-    const effectiveProblemCount = effectiveMode === 'school'
-        ? schoolSettings.problemCount
-        : (settings.problemCount || 10);
-    const effectiveTrainingMode: TrainingMode = effectiveMode === 'school'
-        ? (schoolSettings.trainingMode ?? 'learn')
-        : (settings.trainingMode ?? 'learn');
-    const effectivePracticeStyle: PracticeStyle = effectiveMode === 'school'
-        ? (schoolSettings.practiceStyle ?? 'classic')
-        : (settings.practiceStyle ?? 'classic');
+    const config = effectiveMode === 'school' ? resolveProfileConstraints(liveProfile) : settings;
+    const effectiveTrainingMode = config.trainingMode ?? 'learn';
+    const gridTest = latticeActive && !onlyLattice && effectiveTrainingMode !== 'learn';
+    const modeLabels = { learn: 'Učím sa', test: 'Testujem sa', lightning: 'Bleskovka' };
     const canStartTraining = effectiveMode !== 'school' || schoolSettings.enabledTopics.length > 0;
 
     const saveProfile = (updater: (current: Profile) => Profile) => {
@@ -186,12 +173,15 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
     };
 
     const updateSchoolGrade = (grade: SchoolGrade) => {
-        updateSchoolSettings(createDefaultSchoolSettings(grade));
+        if (grade !== schoolSettings.grade) onSave(changeGrade(profile, grade));
     };
 
     const updateTrainingMode = (trainingMode: TrainingMode) => {
         if (effectiveMode === 'school') {
-            updateSchoolSettings({ trainingMode });
+            updateSchoolSettings({
+                trainingMode,
+                ...(onlyLattice ? { latticeMode: trainingMode === 'test' ? 'test' : 'solo' } : {}),
+            });
             return;
         }
 
@@ -279,7 +269,7 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
         if (val > 1000) val = 1000;
 
         setLocalInputs(prev => ({ ...prev, schoolMaxValue: val.toString() }));
-        updateSchoolSettings({ maxValue: val });
+        updateSchoolSettings({ maxValue: val, ...(schoolSettings.grade === 'grade1' && val === 10 ? { crossingTensMode: 'non_crossing' } : {}) });
     };
 
     const handleSchoolMaxSecondOperandBlur = () => {
@@ -290,10 +280,11 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
             return;
         }
         let val = parseInt(raw, 10);
-        if (isNaN(val) || val < 1) val = 1;
+        const min = schoolSettings.grade === 'grade1' ? 1 : 2;
+        if (isNaN(val) || val < min) val = min;
         if (val > 1000) val = 1000;
         setLocalInputs(prev => ({ ...prev, schoolMaxSecondOperand: val.toString() }));
-        updateSchoolSettings({ maxSecondOperand: val });
+        updateSchoolSettings({ maxSecondOperand: val, ...(val === 1 ? { crossingTensMode: 'non_crossing' } : {}) });
     };
 
     const handleSchoolIndianNumberBlur = (field: 'schoolIndianDividend' | 'schoolIndianDivisor') => {
@@ -379,12 +370,16 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
             }))
             .filter(group => group.topics.length > 0);
         const standaloneTopics = schoolCapabilities.availableTopics.filter(topic =>
-            !groupedTopicSet.has(topic) && topic !== 'indian_multiplication');
+            !groupedTopicSet.has(topic));
+        const previewKey = JSON.stringify({ ...schoolSettings, enabledTopics: undefined, challengeTopics: undefined });
         const renderTopicCheckbox = (topic: SchoolTopic, nested = false) => {
             const checked = schoolSettings.enabledTopics.includes(topic);
+            const challengeTopics = schoolSettings.challengeTopics ?? [];
+            const higher = challengeTopics.includes(topic);
+            const title = getSchoolTopicOptionLabel(topic, schoolSettings.grade);
             return (
+                <div className="topic-option" key={topic}>
                 <label
-                    key={topic}
                     className="flex items-center gap-2"
                     style={{
                         cursor: 'pointer',
@@ -403,9 +398,18 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
                         onChange={() => toggleSchoolTopic(topic)}
                     />
                     <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-                        {getSchoolTopicOptionLabel(topic, schoolSettings.grade)}
+                        {title}
                     </span>
                 </label>
+                <TopicPreview key={previewKey + higher} profile={liveProfile} topic={topic} />
+                {checked && <select className="input" aria-label={`Náročnosť – ${title}`}
+                    value={higher ? 'higher' : 'normal'}
+                    onChange={event => updateSchoolSettings({ challengeTopics: event.target.value === 'higher'
+                        ? [...challengeTopics, topic] : challengeTopics.filter(t => t !== topic) })}>
+                    <option value="normal">Podľa ročníka</option>
+                    <option value="higher">Vyššia</option>
+                </select>}
+                </div>
             );
         };
 
@@ -413,8 +417,9 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
             <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="card glass flex flex-col gap-4 min-w-0" style={{ width: '100%', overflowX: 'hidden' }}>
                 <div>
                     <label>Ročník</label>
+                    <small style={{display: 'block'}}>Každý ročník má vlastné témy a železnicu. Ak chcete upraviť starší ročník, vyberte ho a po úprave sa vráťte k aktuálnemu.</small>
                     <div className="flex gap-2 flex-wrap" style={{ minWidth: 0 }}>
-                        {(['grade1', 'grade2', 'grade3', 'grade4', 'grade5'] as const).map((grade) => (
+                        {grades.map((grade) => (
                             <button
                                 key={grade}
                                 type="button"
@@ -459,7 +464,12 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
                 </div>
 
                 <div>
-                    <label>Typy príkladov</label>
+                    <h3>Vybrané témy · {schoolSettings.enabledTopics.length} z {availableTopicSet.size}</h3>
+                    <div className="topic-actions">
+                        <button className="soft" type="button" onClick={() => updateSchoolSettings({ enabledTopics: [...availableTopicSet] })}>Vybrať všetko</button>
+                        <button className="soft" type="button" onClick={() => updateSchoolSettings({ enabledTopics: [] })}>Zrušiť výber</button>
+                    </div>
+                    {!canStartTraining && <p role="status">Vyberte aspoň jednu tému.</p>}
                     <div style={{ display: 'grid', gap: '0.75rem', minWidth: 0 }}>
                         {visibleTopicGroups.map(group => (
                             <div
@@ -475,9 +485,15 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
                                 <div style={{ fontWeight: 800, color: '#e2e8f0', marginBottom: '0.55rem' }}>
                                     {group.title}
                                 </div>
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(12rem, 1fr))', gap: '0.55rem' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: group.topics.includes('indian_multiplication') ? '1fr' : 'repeat(auto-fit, minmax(12rem, 1fr))', gap: '0.55rem' }}>
                                     {group.topics.map(topic => renderTopicCheckbox(topic, true))}
                                 </div>
+                                {latticeActive && group.topics.includes('indian_multiplication') && (
+                                    <section className="flex flex-col gap-2">
+                                        {!onlyLattice && <p>Mriežky sa náhodne striedajú s ostatnými témami. Počet príkladov platí pre celý tréning.</p>}
+                                        <button type="button" className="soft" onClick={onLatticeTutorial}>Ukázať postup</button>
+                                    </section>
+                                )}
                             </div>
                         ))}
                         {standaloneTopics.length > 0 && (
@@ -510,7 +526,7 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
                                 <input
                                     type="number"
                                     className="input"
-                                    min={1}
+                                    min={isGrade1 ? 1 : 2}
                                     max={1000}
                                     step={1}
                                     placeholder="bez limitu"
@@ -524,6 +540,7 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
 
                         <div>
                             <label>Prechod cez desiatku</label>
+                            {isGrade1 && <p className="text-sm">Pri voľbe S prechodom trénujeme napríklad 8 + 5 a 13 − 5. Limit 10 sa zvýši na 20 a obmedzenie druhého čísla na 1 sa vypne.</p>}
                             <div className="flex gap-2 flex-wrap" style={{ minWidth: 0 }}>
                                 {([
                                     { value: 'non_crossing', label: 'Bez prechodu' },
@@ -534,7 +551,15 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
                                         type="button"
                                         className={`btn ${schoolSettings.crossingTensMode === option.value ? 'btn-primary' : ''}`}
                                         style={{ background: schoolSettings.crossingTensMode === option.value ? '' : 'rgba(255,255,255,0.1)', flex: '1 1 9rem', minWidth: 0 }}
-                                        onClick={() => updateSchoolSettings({ crossingTensMode: option.value })}
+                                        onClick={() => {
+                                            if (isGrade1 && option.value === 'crossing') {
+                                                updateSchoolSettings({
+                                                    crossingTensMode: 'crossing', restrictToRoundTens: false,
+                                                    maxValue: (schoolSettings.maxValue ?? 10) <= 10 ? 20 : schoolSettings.maxValue,
+                                                    maxSecondOperand: schoolSettings.maxSecondOperand === 1 ? undefined : schoolSettings.maxSecondOperand,
+                                                });
+                                            } else updateSchoolSettings({ crossingTensMode: option.value });
+                                        }}
                                     >
                                         {option.label}
                                     </button>
@@ -546,7 +571,8 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
                             <input
                                 type="checkbox"
                                 checked={schoolSettings.restrictToRoundTens ?? false}
-                                onChange={(e) => updateSchoolSettings({ restrictToRoundTens: e.target.checked })}
+                                onChange={(e) => updateSchoolSettings({ restrictToRoundTens: e.target.checked,
+                                    ...(isGrade1 && e.target.checked ? { crossingTensMode: 'non_crossing', maxValue: Math.max(20, schoolSettings.maxValue ?? 10) } : {}) })}
                             />
                             <span>Obmedziť na pripočítavanie a odpočítavanie desiatok</span>
                         </div>
@@ -557,7 +583,7 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
                     <div>
                         <label>Násobilky na precvičenie</label>
                         {schoolCapabilities.multiplication.forceAllTables ? (
-                            <div style={{ color: '#cbd5e1' }}>V tomto ročníku sa precvičuje celá násobilka.</div>
+                            <div style={{ color: '#cbd5e1' }}>Náročnejšie dvojice z násobiliek 3, 4, 6, 7, 8 a 9. Súčin je aspoň 24.</div>
                         ) : (
                             <div style={compactNumberGridStyle}>
                                 {schoolCapabilities.multiplication.selectableTables.map((table) => {
@@ -587,7 +613,7 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
                     <div>
                         <label>Delitelia na precvičenie</label>
                         {schoolCapabilities.division.forceAllDivisors ? (
-                            <div style={{ color: '#cbd5e1' }}>V tomto ročníku sa precvičuje celé delenie do 10.</div>
+                            <div style={{ color: '#cbd5e1' }}>Deliteľ aj podiel sú z čísel 3, 4, 6, 7, 8 a 9. Delenec je aspoň 24.</div>
                         ) : (
                             <div style={compactNumberGridStyle}>
                                 {schoolCapabilities.division.selectableDivisors.map((divisor) => {
@@ -735,16 +761,16 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
 
                 <div style={{ color: '#cbd5e1', fontSize: '0.95rem' }}>
                         {isGrade1
-                            ? 'Prvý ročník používa jednoduché sčítanie a odčítanie do 10 alebo do nastaveného limitu bez prechodu cez desiatku.'
+                            ? 'V režime Učím sa znázornia guľôčky sčítanie a odčítanie do 20. Pri prechode cez 10 si dieťa môže prejsť oba kroky.'
                             : isGrade2
                         ? 'Generovanie používa iba jednoduché príklady s jednou operáciou. Limit "do N" určuje hornú hranicu výsledku pri sčítaní a hornú hranicu čísla, od ktorého sa odčítava.'
                         : schoolSettings.grade === 'grade3'
-                            ? 'Tretí ročník je zameraný na násobilku, delenie a jednoduché sčítanie alebo odčítanie do 100.'
+                            ? 'Tretí ročník je zameraný na násobilku, delenie a sčítanie a odčítanie dvojciferných čísel do 100.'
                         : schoolSettings.grade === 'grade4'
                             ? 'Štvrtý ročník má samostatne sčítanie/odčítanie, základnú násobilku/delenie a nové príklady s trojmiestnym číslom krát alebo delené jednomiestnym.'
                         : indianDivisionEnabled
                             ? 'Indické delenie ide krok po kroku. Žiak v každom kroku zadáva číslicu podielu a zvyšok, ktorý sa prenáša do ďalšieho kroku.'
-                            : 'Generovanie používa iba jednoduché príklady s jednou operáciou. Pri delení je povolené len celočíselné delenie a výsledok je najviac 10.'}
+                            : 'Piataci riešia náročnejšie príklady z násobilky, viackrokové slovné úlohy a zaokrúhľujú štvorciferné čísla.'}
                 </div>
 
                 {tutorialCategories.length > 0 && (
@@ -903,142 +929,124 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
         </motion.div>
     );
 
+    const [page, setPage] = useState<'home' | 'pin' | 'parent' | 'training' | 'games' | 'wins' | 'honors'>('home');
+    const speech = speechPreferences(profile);
+    const young = effectiveMode === 'school' && ['grade1', 'grade2'].includes(schoolSettings.grade);
+    const saved = React.useMemo(() => profile.mode === 'school' && canStartTraining ? loadDraft(profile.id, resolveProfileConstraints(profile)) : undefined, [profile, canStartTraining]);
+    const start = (style = config.practiceStyle ?? 'classic') => {
+        if (saved && !window.confirm('Začať odznova a zrušiť rozpracovanú sériu?')) return;
+        clearDraft(profile.id);
+        onStart(config.problemCount || 10, style, { ...config, practiceStyle: style });
+    };
+    const custom = effectiveMode === 'custom';
+    const practice = () => weakestProgressTopics.length ? onStartRecommended() : start('classic');
     return (
-        <div className="flex flex-col gap-4" style={{ maxWidth: '600px', margin: '0 auto', paddingBottom: '2rem' }}>
-            <div className="flex justify-between items-center glass p-4" style={{ borderRadius: '1rem' }}>
-                <div className="flex items-center gap-2">
-                    <div className="btn" style={{ padding: '0.5rem', background: '#3b82f6' }}>
-                        <span style={{ fontWeight: 800 }}>{profile.name[0].toUpperCase()}</span>
-                    </div>
-                    <span style={{ fontWeight: 600, fontSize: '1.1rem' }}>{profile.name}</span>
-                </div>
-                <button type="button" onClick={onLogout} className="btn" style={{ padding: '0.5rem', background: 'transparent', color: '#ef4444' }}>
-                    <LogOut size={20} />
+        <main className="child-menu" key={page}>
+            <div className="menu-bar">
+                {page === 'home' ? <strong>{profile.name}</strong> : <button className="soft" onClick={() => setPage('home')}>← Domov</button>}
+                <button className="soft" onClick={onLogout}><LogOut size={18}/> Zmeniť profil</button>
+            </div>
+            {page === 'home' && <>
+                <MathBuddy mood="happy" size={76} message={`Ahoj, ${profile.name}! Ideme počítať?`} />
+                <div className="star-line">⭐ {profile.progress?.totalStars ?? 0} hviezd · {profile.progress?.sessionsCompleted ?? 0} výprav</div>
+                {saved && <button className="btn btn-primary" onClick={() => onStart(saved.problems.length, 'classic', config)}>
+                    Pokračovať · {saved.index + 1} z {saved.problems.length}
+                </button>}
+                <button className="btn btn-primary launch" disabled={!canStartTraining} onClick={() => start()}>
+                    <Play fill="currentColor"/> Poďme počítať
+                    <small>{onlyLattice
+                        ? `Indické násobenie · ${latticeCount} príkladov · ${modeLabels[effectiveTrainingMode]}${effectiveTrainingMode === 'learn' ? ' · ' + latticeModes[config.latticeMode ?? 'solo'] : ''}`
+                        : `${config.practiceStyle === 'grid_puzzle' ? 'Mriežková hra · ' : config.practiceStyle === 'platform_adventure' ? 'Skákacia výprava · ' : ''}${config.problemCount || 10} príkladov · ${modeLabels[effectiveTrainingMode]}`}</small>
                 </button>
-            </div>
-
-            <div className="adventure-hero">
-                <MathBuddy mood="happy" size={92} message={`Ahoj ${profile.name}! Kam sa dnes vyberieme?`} />
-                <div className="adventure-map-preview" aria-hidden="true">
-                    <span className="map-stop map-stop-done">✓</span>
-                    <span className="map-path" />
-                    <span className="map-stop map-stop-next">★</span>
-                    <span className="map-path" />
-                    <span className="map-stop map-stop-goal">🏆</span>
+                {!custom && profile.expressEnabled !== false && <button className="soft" onClick={onExpress}><TrainFront/> Matematický expres</button>}
+                {!canStartTraining && <p>V nastaveniach pre rodiča vyber tému.</p>}
+                {custom && <button className="soft" onClick={() => setPage('training')}><Pencil size={18}/> Zmeniť tréning</button>}
+                <div className="tiles">
+                    {custom && <button onClick={() => setPage('games')}><Gamepad2/>Hry</button>}
+                    <button onClick={onOpenTutorialLibrary}><BookOpen/>Ako na to</button>
+                    <button onClick={() => setPage('wins')}><Trophy/>Moje úspechy</button>
+                    {custom && <button disabled={!canStartTraining && !weakestProgressTopics.length} onClick={practice}><Target/>Precvičiť</button>}
                 </div>
-                <div className="daily-quest">Dnešná výprava · získaj až 3 hviezdy</div>
-            </div>
-
-            {effectiveMode === 'school' && schoolCapabilities.availableTopics.includes('indian_multiplication') && (
-                <section className="card glass flex flex-col gap-2">
-                    <h2>Indické násobenie</h2>
-                    <label htmlFor="lattice-count">Počet príkladov</label>
-                    <select className="input" id="lattice-count" value={latticeCount} onChange={event =>
-                        updateSchoolSettings({ indianMultiplicationCount: Number(event.target.value) })}>
-                        {[5, 10, 20, 50].map(count => <option key={count} value={count}>{count}</option>)}
-                    </select>
-                    <button className="btn btn-primary" type="button" onClick={() => {
-                        const constraints = resolveProfileConstraints({
-                            ...profile,
-                            mode: 'school',
-                            schoolSettings: { ...schoolSettings, enabledTopics: ['indian_multiplication'] },
-                        });
-                        onStart(constraints.problemCount, 'classic', constraints);
-                    }}>Spustiť indické násobenie</button>
-                </section>
-            )}
-
-            <div className="card glass training-card">
-                <div className="quest-label">VYBER SI VÝPRAVU</div>
-                <h2 className="text-center">Matematické dobrodružstvo</h2>
+                <button className="soft" onClick={() => setPage(profile.parentPin ? 'pin' : 'parent')}><Settings size={19}/> Nastavenia pre rodiča</button>
+            </>}
+            {page === 'honors' && profile.expressEnabled !== false &&
+                <HallOfFame profile={profile} back={() => setPage('wins')} />}
+            {page === 'wins' && <section className="card glass">
+                <h2>Moje úspechy</h2>
+                {profile.expressEnabled !== false && <button className="soft" onClick={() => setPage('honors')}><Trophy/> Sieň slávy</button>}
+                <p>⭐ Hviezdy · {profile.progress?.totalStars ?? 0}</p>
+                <p>🔥 Najdlhšia séria · {profile.progress?.bestStreak ?? 0}</p>
+                {profile.explorer && <p>📚 Objaviteľ</p>}
+                {profile.progress?.badges?.map(badge => <p key={badge}>{badge}</p>)}
+                {custom && <button className="soft" onClick={onOpenProgress}>Pozrieť pokrok</button>}
+            </section>}
+            {page === 'games' && <>
+                <h2>Vyber si hru</h2>
+                <button className="soft" disabled={!canStartTraining} onClick={() => start('grid_puzzle')}>▦ Mriežková hra</button>
+                <button className="soft" disabled={!canStartTraining} onClick={() => start('platform_adventure')}>🦊 Skákacia výprava</button>
+                {profile.expressEnabled !== false && <button className="soft" onClick={onExpress}><TrainFront/> Matematický expres</button>}
+                <p>Za 20 alebo 50 správnych príkladov v bežnom tréningu ťa čaká basketbal alebo tanky.</p>
+            </>}
+            {(page === 'training' || page === 'parent') && <section className="card glass training-card">
+                <h2>Tréning</h2>
                 <div className="flex flex-col gap-4">
-                    <label className="text-center">Aká dlhá bude cesta?</label>
-                    <div className="adventure-counts">
-                        {[5, 10, 20, 50].map(n => (
-                            <button
-                                key={n}
-                                type="button"
-                                className={`btn adventure-count-btn ${effectiveProblemCount === n ? 'btn-primary' : ''}`}
-                                style={{ background: effectiveProblemCount === n ? '' : 'rgba(255,255,255,0.1)' }}
-                                onClick={() => {
-                                    if (effectiveMode === 'school') {
-                                        updateSchoolSettings({ problemCount: n });
-                                    } else {
-                                        updateSetting('problemCount', n);
-                                    }
-                                }}
-                            >
-                                <strong>{n}</strong><small className="count-label">krokov</small>
-                            </button>
-                        ))}
-                    </div>
-                    <div>
-                        <label className="text-center">Režim tréningu</label>
-                        <div className="flex gap-2">
-                            {([
-                                { value: 'learn', label: 'Učím sa' },
-                                { value: 'test', label: 'Testujem sa' },
-                                { value: 'lightning', label: 'Bleskovka' },
-                            ] as { value: TrainingMode; label: string }[]).map(option => (
-                                <button
-                                    key={option.value}
-                                    type="button"
-                                    className={`btn w-full ${effectiveTrainingMode === option.value ? 'btn-primary' : ''}`}
-                                    style={{ background: effectiveTrainingMode === option.value ? '' : 'rgba(255,255,255,0.1)', fontSize: '0.9rem', padding: '0.75rem 0.25rem' }}
-                                    onClick={() => updateTrainingMode(option.value)}
-                                >
-                                    {option.label}
+                    <div role="group" aria-labelledby="training-count">
+                        <h3 id="training-count">Počet príkladov</h3>
+                        <div className="adventure-counts">
+                            {[5, 10, 20, 50].map(n => (
+                                <button key={n} type="button" className="btn adventure-count-btn"
+                                    aria-pressed={config.problemCount === n}
+                                    onClick={() => custom ? updateSetting('problemCount', n) : updateSchoolSettings({
+                                        problemCount: n,
+                                        ...(schoolSettings.grade === 'grade3' ? { indianMultiplicationCount: n } : {}),
+                                    })}>
+                                    <strong>{n}</strong>
                                 </button>
                             ))}
                         </div>
                     </div>
-                    <div>
-                        <label className="text-center">Spôsob počítania</label>
-                        <div className="flex gap-2 flex-wrap">
-                            {([
-                                { value: 'classic', label: 'Klasické príklady' },
-                                { value: 'grid_puzzle', label: 'Mriežková hra' },
-                                { value: 'platform_adventure', label: 'Skákacia výprava' },
-                            ] as { value: PracticeStyle; label: string }[]).map(option => (
-                                <button
-                                    key={option.value}
-                                    type="button"
-                                    className={`btn ${effectivePracticeStyle === option.value ? 'btn-primary' : ''}`}
-                                    style={{
-                                        background: effectivePracticeStyle === option.value ? '' : 'rgba(255,255,255,0.1)',
-                                        flex: '1 1 11rem',
-                                        minWidth: 0,
-                                    }}
-                                    onClick={() => updatePracticeStyle(option.value)}
-                                >
-                                    {option.label}
-                                </button>
-                            ))}
+                    <div role="group" aria-labelledby="training-mode">
+                        <h3 id="training-mode">Režim tréningu</h3>
+                        <div className="training-modes">
+                            {(Object.keys(modeLabels) as TrainingMode[]).map(mode =>
+                                !(onlyLattice && mode === 'lightning') && (
+                                    <button key={mode} type="button" className="btn"
+                                        aria-pressed={effectiveTrainingMode === mode}
+                                        onClick={() => updateTrainingMode(mode)}>
+                                        {modeLabels[mode]}
+                                    </button>
+                                ))}
                         </div>
                     </div>
+                    {latticeActive ? <>
+                        {!(onlyLattice && effectiveTrainingMode === 'test') && <div>
+                            <label htmlFor="lattice-mode">Režim indického násobenia</label>
+                            <select className="input" id="lattice-mode" disabled={gridTest}
+                                value={gridTest ? 'test' : schoolSettings.latticeMode ?? 'solo'}
+                                onChange={event => updateSchoolSettings({ latticeMode: event.target.value as keyof typeof latticeModes })}>
+                                {Object.entries(latticeModes).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
+                            </select>
+                        </div>}
+                        {effectiveTrainingMode === 'lightning' && <small>V Bleskovke majú mriežky neobmedzený čas.</small>}
+                    </> : <div>
+                        <label htmlFor="practice-style">Spôsob počítania</label>
+                        <select id="practice-style" className="input" value={config.practiceStyle ?? 'classic'}
+                            onChange={event => updatePracticeStyle(event.target.value as PracticeStyle)}>
+                            <option value="classic">Klasické príklady</option>
+                            <option value="grid_puzzle">Mriežková hra</option>
+                            <option value="platform_adventure">Skákacia výprava</option>
+                        </select>
+                    </div>}
+                    <small>Zmeny sa ukladajú automaticky. Rovnaký tréning spustíš aj z domovskej obrazovky.</small>
                     <button
                         type="button"
                         className="btn btn-primary w-full mt-2"
                         disabled={!canStartTraining}
                         style={!canStartTraining ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
-                        onClick={() => {
-                            const settingsForGame = effectiveMode === 'school'
-                                ? resolveProfileConstraints({
-                                    ...profile,
-                                    mode: 'school',
-                                    settings,
-                                    schoolSettings,
-                                })
-                                : settings;
-                            onStart(
-                                settingsForGame.problemCount || (settings.problemCount || 10),
-                                settingsForGame.practiceStyle ?? effectivePracticeStyle,
-                                settingsForGame
-                            );
-                        }}
+                        onClick={() => start()}
                     >
                         <Play size={20} className="mr-2" />
-                        Vyraziť za pokladom
+                        Poďme počítať
                     </button>
                     {!canStartTraining && (
                         <div className="text-center text-sm text-yellow-200">
@@ -1046,8 +1054,32 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
                         </div>
                     )}
                 </div>
-            </div>
-
+            </section>}
+            {page === 'pin' && <ParentPin profile={profile} onSave={onSave} unlock={() => setPage('parent')} />}
+            {page === 'parent' && <>
+            {effectiveMode === 'school' && renderSchoolConfig()}
+            <ExpressSettings profile={profile} save={onSave} />
+            <section className="card glass">
+                <h2>Pomoc pri učení</h2>
+                <label className="pref">
+                    <input type="checkbox" checked={speech.readingVoice}
+                        onChange={e => onSave({...profile, readingVoice: e.target.checked})}/>
+                    Čítať zadania a nápovedy
+                </label>
+                <label className="pref">
+                    <input type="checkbox" checked={speech.praiseVoice}
+                        onChange={e => onSave({...profile, praiseVoice: e.target.checked})}/>
+                    Hlasové povzbudzovanie
+                </label>
+                <small>Aj pri vypnutom čítaní si dieťa môže zadanie vypočuť cez tlačidlo reproduktora.</small>
+                {(['buddy','largeControls'] as const).map(key => <label key={key} className="pref">
+                    <input type="checkbox" checked={profile[key] ?? (key === 'buddy' || young)}
+                        onChange={e => onSave({...profile, [key]: e.target.checked})}/>
+                    {{buddy:'Líška Matik',largeControls:'Väčšie ovládanie'}[key]}
+                </label>)}
+            </section>
+            {(!custom || profile.parentPin) && <ParentPin profile={profile} onSave={onSave} />}
+            <button className="soft" onClick={onOpenProgress}>Podrobné štatistiky</button>
             {profile.progress && (
                 <div className="card glass">
                     <h2 className="text-center">Pokrok</h2>
@@ -1068,7 +1100,7 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
                                 onClick={onStartRecommended}
                             >
                                 <Play size={20} className="mr-2" />
-                                Trénovať slabé témy
+                                Poďme sa zlepšiť
                             </button>
                             <button
                                 type="button"
@@ -1118,6 +1150,7 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
                 Obsah pre rodiča/učiteľa
             </button>
 
+            {custom && <>
             <button
                 type="button"
                 className="btn w-full justify-between"
@@ -1131,12 +1164,13 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
             >
                 <div className="flex items-center gap-2">
                     <Settings size={20} />
-                    <span>{effectiveMode === 'school' ? 'Školské nastavenia' : 'Nastavenia obťažnosti'}</span>
+                    <span>Nastavenia obťažnosti</span>
                 </div>
                 <span>{showConfig ? 'Skryť' : 'Upraviť'}</span>
             </button>
 
-            {showConfig && (effectiveMode === 'school' ? renderSchoolConfig() : renderCustomConfig())}
+            {showConfig && renderCustomConfig()}
+            </>}
 
             <div
                 style={{
@@ -1147,12 +1181,15 @@ const SettingsForm: React.FC<Props> = ({ profile, onSave, onStart, onStartRecomm
                     paddingBottom: '0.5rem',
                 }}
             >
+                <h3>O aplikácii</h3>
+                <a href="https://github.com/singerko/matematik" target="_blank" rel="noreferrer">GitHub projekt</a><br/>
                 Build v{__APP_VERSION__} · {new Date(__BUILD_TIME__).toLocaleString('sk-SK')}
                 {effectiveMode === 'school' && (
-                    <div>Témy: {schoolSettings.enabledTopics.join(', ') || 'žiadne'}</div>
+                    <div>Témy: {config.schoolTopics?.map(t => SCHOOL_TOPIC_LABELS[t]).join(', ') || 'žiadne'}</div>
                 )}
             </div>
-        </div>
+        </>}
+        </main>
     );
 };
 

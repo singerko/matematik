@@ -1,4 +1,4 @@
-.PHONY: install add dev build release cap-sync cap-assets version android-version \
+.PHONY: test-web test install add dev build release cap-sync cap-assets version android-version \
 	rebuild-apk sign install-apk deploy build-aab aab sign-aab release-aab rebuild-aab
 
 AAB_PATH := android/app/build/outputs/bundle/release/app-release.aab
@@ -16,6 +16,38 @@ add:
 # Run dev server in a container
 dev:
 	podman run --rm -it -v "$$(pwd):/app" -w "/app" -p 5173:5173 node:20 npm run dev -- --host
+
+test-web: test-express test-express-recovery
+	python3 tests/arcade.py
+	python3 tests/mobile.py
+
+.PHONY: test-express-recovery
+test-express-recovery: build
+	python3 tests/express_offline.py
+	python3 tests/express_recovery.py
+
+.PHONY: memory-express
+memory-express:
+	python3 tests/express_memory.py
+
+.PHONY: benchmark-express
+benchmark-express:
+	python3 tests/express_performance.py
+
+.PHONY: test-express
+test-express:
+	python3 tests/express.py
+
+test:
+	podman run --rm -v "$$(pwd):/app" -w "/app" node:20 npm test
+
+# Keep simulation output separate from tests and the application bundle.
+.PHONY: simulate-express
+simulate-express:
+	@podman run --rm -v "$$(pwd):/app:ro" -w /app -e TZ=Europe/Bratislava \
+		-e SEED -e DAYS -e TASKS -e ACCURACY -e PACE -e SCENARIO -e STRATEGY -e UNLOCK -e ATTENDANCE -e PLAYER \
+		-e FAST_PRICE node:20 sh -c \
+		'node_modules/.bin/tsc -p tools/express --outDir /tmp/sim && node /tmp/sim/tools/express/cli.js'
 
 # Build web assets in a container
 build:

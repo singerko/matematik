@@ -1,0 +1,221 @@
+# Matematický expres — projektový plán
+
+Zdrojom požiadaviek je `svet_vlakov.txt`, kapitoly 1 až 38 vrátane dodatku.
+Stav k 21. 12. 2026 — E8.7 je overené na webe vrátane offline aktualizácie a obnovy po chybe zápisu. Merania na fyzických zariadeniach a v Android WebView z E1 a E8.5 zostávajú otvorené.
+V **E8.8** je hotový obrázkový návod pre deti a rodičov, prepojený s hlavným README.
+
+## Ako sledovať postup
+
+- Značka [ ] znamená otvorenú úlohu, [x] dokončenú a overenú úlohu. ID zostávajú stále.
+- Pri rozpracovanej úlohe dopíš pod ňu aktuálny stav, prípadnú prekážku a ďalší krok.
+- Úlohu označ za hotovú po splnení uvedeného správania a príslušných testov. Pri uzavretí etapy zapíš dátum, výsledky kontrol a odchýlky do denníka na konci.
+- Postupuj v poradí E1 → E2 → E3 → E4 → E5 → kontrola M → E6 → E7 → E8. Vizuály, testy a dokumentáciu dopĺňaj v každej etape.
+- Každá etapa musí zachovať fungovanie existujúcich tréningov, uložených profilov aj hier. Používaj Makefile. Bez samostatného pokynu nevytváraj commity.
+
+## Čo už vieme z projektu
+
+- [x] P01 Prečítané zadanie vrátane dodatočných požiadaviek na grafiku, výkon a zvuk.
+- [x] P02 Overené miesta zapojenia v zdrojovom kóde. Aplikácia používa React, TypeScript, Vite a Capacitor. Profily sú lokálne v `src/lib/storage.ts`, rozpracované cvičenia v `src/lib/draft.ts`.
+- [x] P03 Navrhnuté hranice modulov, dátový model a poradie dodávok v tomto súbore. Nižšie uvedené technické voľby sú návrhy na overenie.
+
+### Vstup do hry a matematika
+
+V `SettingsForm.tsx` sú Hry teraz dostupné iba vlastným profilom. Pri školskom profile s indickým násobením sa navyše skrýva výber štýlu tréningu. Expres preto potrebuje vlastný vstup na domovskej obrazovke aj položku vedľa Skákacej výpravy v ponuke hier. Otvorí dlhodobo uložený svet cez samostatnú obrazovku v `App.tsx`. Nebude vyžadovať perfektnú sériu ani meniť rodičovský výber tém.
+
+V mape budú dve cesty k počítaniu. Bežný tréning zachová počet, režim a mix od rodiča. Zákazka zúži výber na povolené témy cieľového mesta a počet jej úloh. Obe použijú `GameSession`, existujúce generátory, pomôcky, hodnotenie a štatistiky. Po zákazke sa dieťa vráti k vlaku. Bežný tréning zostane dostupný aj pri vypnutom module, bez mincí a počas jazdy.
+
+### Návrh technického riešenia
+
+- `src/lib/express/` — čisté funkcie pre mapu, sieť, výstavbu, trasy, čas, financie, zákazky, rast a odporúčania. Vstupy zahŕňajú stav, akciu, čas, konfiguráciu a podľa potreby seed. Rovnaké pravidlá použije hra, testy aj simulátor.
+- `src/components/express/` — samostatne načítaná obrazovka, mapa, kamera, panely a tutoriál. React riadi ovládanie. Vykresľovanie dostáva odvodený pohľad na svet a nemení účty ani výsledky.
+- Predbežná voľba je izometrická 2.5D mapa v Canvas 2D s vlastnými opakovane použiteľnými SVG objektmi. SVG je vhodné pre ikony a menšie scény, pri tisícoch prvkov treba zmerať náklady DOM. Canvas umožní ukladať hotové časti krajiny do vyrovnávacej pamäte. PixiJS podporí veľa objektov cez GPU za cenu ďalšej závislosti. Phaser pridáva aj správu scén a fyziku, ktoré zatiaľ nepotrebujeme. Konečný výber určí meranie v E1.4.
+- Navrhované úložisko svetov je IndexedDB na zariadení. Jedna transakcia uloží zmenu sveta, inventár, zostatok aj doklad o operácii. Existujúce profily a výsledky zostanú v pôvodnom úložisku. Zápis medzi dvoma úložiskami nie je atómový. Preto treba obnoviteľný záznam čakajúcej odmeny so stabilným ID a bezpečné opakovanie po páde.
+- Reálny čas sa odvodí z uložených časov odchodu a príchodu. Jedna vykresľovacia slučka pre viditeľnú mapu. Po návrate sa dopočítajú jazdy aj príjmy. Bez procesu na pozadí, bez nového backendu a bez platenej služby.
+
+### Dátový model na overenie v E1
+
+| Záznam | Kľúčové údaje a pravidlá |
+|---|---|
+| GameProfile | Odkaz na Profile.id, povolenie hry, tempo, denný cieľ, kvalita, zvuky a animácie. |
+| GameWorld | Kľúč profileId + grade, seed, schemaVersion, mapVersion, revision, posledné spracované časy, stav úvodu. |
+| MapTile, City, CityProgress | Súradnice, terén, rezervácia, stabilné cityId, väzby na SchoolTopic, vlastný názov, odhalenie, úroveň a míľniky. |
+| TrackType, TrackSegment, Station | Dielik, materiál, orientácia, porty, geometria, dĺžka, limit rýchlosti, stanica a kapacita. Graf odvodiť zo spojov. |
+| TrainType, Train | ID, model, názov, kapacita, rýchlosť, vylepšenia, stav, stanica alebo journeyId, missionId. |
+| Journey | Vlak, štart, cieľ, nemenné poradie úsekov, geometria a čas každého úseku, odchod, príchod a stav. |
+| Mission, MissionStep, MissionProgress | ID ponuky, druh, obdobie, podmienky, etapy, povolené témy, počty, vlak, splnené úlohy, dohodnutá odmena a stav vyplatenia. |
+| Wallet, Transaction, Inventory | Celé mince, unikátne ID operácie v rámci sveta, zdroj, zmena, čas, zostatok po operácii a počty dielikov. |
+| Achievement, GameEvent, EconomyConfig | Osobné odznaky, udalosti, pravidlá, verzie cien, rýchlostí, odmien, tempa a limitov. |
+
+Všetky herné záznamy patria svetu alebo profilu. Matematické výsledky zostávajú v existujúcej evidencii. Rovnaký číselný príklad v novej sérii môže byť odmenený znova. Opakované odoslanie tej istej úlohy má rovnaké ID.
+
+## E1 — Pravidlá, integrácia a technické overenie (§1–3, 19, 22–25, 29–30, 36–38)
+
+- [x] E1.1 Prejsť celý tok od výberu profilu po výsledky a obnovu. Zaznamenať aj návrat tlačidlom Späť, offline režim, web, Android, mazanie profilu a súčasné testy. Spustiť východiskové kontroly cez Makefile.
+- [x] E1.2 Spísať maticu ročník × téma × mesto z `types.ts`, `schoolRules.ts`, `profileConstraints.ts` a `generator.ts`. Rozlíšiť rodičom výslovne povolené témy od náhradných hodnôt generátora. Pri prázdnom výbere neponúkať zákazky.
+- [x] E1.3 Určiť pravidlá vlastného profilu bez ročníka. Návrh je samostatný svet viazaný na povolené operácie, bez automatického pridelenia školského učiva. Pri staršom svete uchovať posledné povolenia jeho ročníka a umožniť rodičovi ich upraviť.
+- [ ] E1.4 Porovnať vykresľovanie a pamäť na malej a veľkej scéne s vlakmi, zvieratami a dotykom na mobile. Zdokumentovať výber technológie, prácu s vrstvami a rozpočet objektov.
+  - Zmeraná malá a veľká mapa v Chromium. Ostáva pamäť a fyzické zariadenie s vlakmi.
+- [ ] E1.5 Overiť ukladanie v prehliadači aj WebView, migrácie, čas a obnovu operácií. Určiť pravidlá pri nedostatku miesta, dvoch otvorených kartách a zmene hodín. Zdokumentovať hranice lokálneho režimu.
+  - IndexedDB prešla kontrolou obnovy, súbežných zápisov a prerušenia transakcie. Ostáva Android WebView, migrácia a čas jazdy.
+- [x] E1.6 Pripraviť `docs/game/` so súbormi GAME_DESIGN.md, ARCHITECTURE.md, DATA_MODEL.md, ECONOMY.md, TESTING.md a ASSETS.md. Odkázať na tento plán ako jediný zoznam úloh.
+
+**Výstup** — schéma prvého hrania, integračné body, rozhodnutia o dátach a grafike, východiskové merania a pravidlá ekonomiky.
+
+## E2 — Prvý uložený svet a živá mapa (§4–6, 19–21, 25, 31, 35–37)
+
+- [x] E2.1 Pridať Matematický expres vedľa Skákacej výpravy v ponuke hier a na domovskú obrazovku povolených školských profilov. Doplniť návrat domov a rodičovský prepínač pod existujúcou ochranou PIN. Vypnutie skryje hru bez vymazania sveta. Pôvodný štýl tréningu zostane nezmenený.
+- [x] E2.2 Vytvoriť svet pre profil a ročník. Uložiť seed, verziu mapy, rezervované polia miest pre aktuálne známe témy a zmeny hráča. Vyšším ročníkom prideliť väčšie mapy a zložitejšiu sieť.
+- [x] E2.3 Generovať roviny, lesy, rieky, jazerá a pohoria. Pre každé mesto overiť cestu so základnými dielikmi. Do sprístupnenia mostov garantovať aj pozemnú obchádzku. Pri zlyhaní použiť overenú náhradnú mapu.
+- [x] E2.4 Zobraziť domovskú stanicu a mesto povolenej témy. Po zmene tém oznámiť nové mesto, pri vypnutí ponechať stavby a zastaviť iba dotknuté zákazky. Premenovanie nemení ID ani učivo. Žiadne prieskumné vlaky.
+  - Fungujú mestá, upozornenie a premenovanie. Vypnutá téma pozastaví úlohy. V stanici sa dá zákazka odložiť.
+- [x] E2.5 Zaviesť vrstvy terénu, vody, dekorácií, tratí, mostov a tunelov, budov, vlakov, zvierat a ľudí, atmosféry, výberu a rozhrania. Overiť prekrytie podľa hĺbky. Pripraviť výmenu vzhľadu podľa ročného obdobia.
+  - Vrstvy v Canvas 2D a ovládanie v HTML. Overené sezónne varianty, výber, voľné plochy pri stavbe, pohyb zvierat a vlaky na mostoch a v tuneloch.
+- [x] E2.6 Dodať prvú živú krajinu s tečúcou vodou, vetrom v stromoch, oblakmi, vtákmi, dymom a zvieratami. Vlastné objekty uložiť oddelene. Dekorácie neblokujú stavbu, vlaky ani dotyk.
+- [x] E2.7 Pridať posun, zoom prstami aj myšou, výber polí a centrovanie. Použiť veľké tlačidlá, slovenské popisy s diakritikou, anglické identifikátory a ikony zrozumiteľné prvákovi. Overiť orientáciu na výšku aj na šírku.
+- [x] E2.8 Pri načítaní staršieho sveta a uložení rodičovského výberu porovnať aktuálny zoznam tém ročníka s uloženými väzbami podľa stabilného ID témy. Nové témy ponechať predvolene vypnuté. Pre každú dodatočne pridanú tému po prvom zaškrtnutí vytvoriť vlastné mesto. Uložiť polohu a väzbu na tému spolu so zmenami mapy. Pri ďalšom zapnutí použiť existujúce mesto.
+- [x] E2.9 Pre mesto bez rezervácie nájsť voľné miesto s prístupom k sieti. Ak chýba, rozšíriť okraj mapy a zabezpečiť stavebný koridor. Overiť trasu základnými dielikmi aj na husto zastavanej mape. Zvýrazniť nový cieľ a umožniť dieťaťu postaviť trať.
+  - Overené rozšírenie mapy a predĺženie existujúcej trate až do nového mesta.
+
+**Overenie** — rovnaký seed dá po reštarte rovnakú mapu. Nová téma neprepíše trať. Dve deti a dva ročníky nemajú spoločný majetok.
+
+## E3 — Mince, obchod a výstavba (§7–8, 18–20, 25, 34)
+
+- [x] E3.1 Zaviesť jednu verziovanú konfiguráciu. Pracovné ceny a časy na dielik sú drevo 50 mincí / 30 min, železo 150 / 15 min, oceľ 400 / 5 min, moderná trať 1 000 / 2 min a vysokorýchlostná 2 500 / 30 s. Oddeliť aj ostatné ceny, odmeny, rýchlosti, príjmy, limity, veľkosť mapy, počty miest a ponúk, rozvoj a tempo.
+  - Konfigurácia v10 obsahuje rozmery, ceny, zásoby, odmeny, časy, vlaky, zákazky, rozvoj, príjem siete a tempo. Počet miest určuje katalóg tém pre ročník a ponuky závisia od dostupných trás a konfigurácie zákaziek.
+- [x] E3.2 Založiť peňaženku, históriu a inventár. Štartovací balík udeliť raz. Zamietnuť záporný zostatok, duplicitný nákup a zmenu zo zastaraného stavu. Pri zlyhaní neodpočítať dielik ani mince.
+- [x] E3.3 Prepojiť výsledky z `GameSession`, `App.handleGameComplete`, `Summary` a `progress.ts`. Odmeňovať oprávnené správne úlohy podľa náročnosti a počtu krokov. Rýchlosť nebude rozhodujúca. Zachovať pôvodné hviezdy aj odmeny za 20 a 50 príkladov.
+- [x] E3.4 Pri chybe minca neubúda. Umožniť opravu v učení a po vyhodnotení testu. Uložiť stabilné ID pokusu aj v rozpracovanom tréningu. Overiť dvojklik, návrat, pád medzi zápismi a opakované odoslanie. Doriešiť súbeh základnej odmeny a bonusu zákazky.
+  - Séria má stabilné ID, test ponúka opravu a čakajúce odmeny sa obnovia aj po chybe zápisu. E5 overuje samostatné pripísanie základnej odmeny a bonusu.
+- [x] E3.5 Pridať obchod, výber a otáčanie rovných koľajníc, zákrut, odbočiek a križovatiek. Vyznačiť vhodné polia, cenu a náhľad pred potvrdením. Kontrolovať terén, obsadenie, dostupnosť zásob a kompatibilitu portov aj pri miešaní materiálov.
+  - Odstránenie vyžaduje potvrdenie a zničí koľajnicu bez náhrady. Konštrukciu mosta alebo tunela možno použiť znova. Pri nedostatku mincí ponúknu obchod a výstavba počítanie.
+- [x] E3.6 Podporiť výmenu materiálu so zachovaním geometrie a odpočtom zostatkovej hodnoty. Pred potvrdením ukázať cenu a úsporu na konkrétnej trase, po potvrdení zmeniť vzhľad podvalov, koľají a vedenia.
+- [x] E3.7 Vytvoriť panel miest a detail s názvom, témami, úrovňou, štatistikami, spojeniami, zákazkami a dostupnými vlakmi. Rozlíšiť rozostavanú a prejazdnú trať.
+  - Panel Stanice zobrazuje témy, výsledky, spojenia, časy, úroveň, ďalší cieľ, dokončené zákazky, odstavené vlaky a rezervácie. Výber karty otvorí danú stanicu na mape.
+
+**Overenie** — dieťa získa mince aj v bežnom tréningu, kúpi a otočí dielik, prepojí stanice a po reštarte má správny zostatok aj sieť.
+
+## E4 — Vlaky, čas a animácia (§9, 20–21, 32–34)
+
+- [x] E4.1 Prideliť parnú lokomotívu. Sieť zostaviť ako graf portov s povolenými prechodmi. Križovanie nesmie vytvoriť nechcenú odbočku. Dijkstrov algoritmus vyberie najrýchlejšiu priechodnú cestu zo skutočnej polohy vlaku.
+  - Iskrička vychádza z poslednej stanice. Overené smerovanie a zmena najrýchlejšej trasy podľa rýchlosti vlaku.
+- [x] E4.2 Čas úseku odvodiť z dĺžky a nižšej z rýchlostí trate a vlaku. Pred odchodom zobraziť cieľ, trasu, trvanie, príchod, zákazku a odmenu. Zamietnuť neúplnú trasu, druhú jazdu toho istého vlaku a zneplatnenie používanej trate.
+  - Voľná jazda zobrazuje trasu, cieľ, čas, príchod a informáciu o nulovej odmene. Pri zásielke vidno tému aj bonus.
+- [x] E4.3 Uložiť snímku jazdy. Z času určiť úsek, polohu, smer a zostávajúci čas. Pri návrate po hodinách ukázať aktuálny stav ihneď. Po príchode vlak čaká v cieli bez časovej pokuty a ďalšia cesta začína tam.
+- [x] E4.4 Vykresliť lokomotívu, kolesá, paru, svetlá a vagóny. Interpolovať podľa geometrie a prejdenej vzdialenosti aj cez zákruty. Rozjazd, zastavenie a okolie oživia aj dlhú cestu bez posunu skutočného príchodu.
+- [x] E4.5 Výber vlaku na mape zvýrazní trasu, rýchlosť, polohu, cieľ, postup, čas príchodu, zákazku a možnosti vylepšenia. Doplniť sledovanie kamerou s možnosťou vypnutia.
+  - Funguje výber dotykom, sledovanie, zvýraznenie, odpočet a informácia o obmedzení rýchlosti. Zákazka je viditeľná aj počas jazdy. V stanici sa dá vlak vylepšiť cez Depo.
+
+**Overenie** — s riadeným časom porovnať krátku pomalú a dlhšiu rýchlu trasu, zmiešané materiály, smer, zákruty a zhodu polohy pred vypnutím a po obnove. Žiadne presuny bez trate.
+
+## E5 — Prvé hranie a matematické zákazky (§3, 6, 10, 19–22, 28)
+
+- [x] E5.1 Viesť dieťa prvým spojením. Zásoba dreva a mince pokryjú prvú trasu vrátane nákupu. Pre prvú zákazku navrhnúť osobitný krátky úsek s jazdou rádovo v sekundách. Otestovať dosiahnuteľnosť pri každej jedinej povolenej téme.
+- [x] E5.2 Generovať denné ponuky len pre povolené a dosiahnuteľné ciele. Pri jednej téme umožniť návrat do domovskej stanice a ďalšiu jazdu. Pri nulovom výbere vysvetliť potrebu nastavenia rodičom bez vynútenia náhradného učiva.
+- [x] E5.3 Viesť stavy ponúknutá → prijatá → na ceste → čaká na úlohy → splnená → vyplatená. Prijatú zákazku zachovať cez polnoc. Zmenu povolení kontrolovať pri ponuke, odchode, návrate aj pred ďalšou úlohou. Pozastavená zákazka nesmie zablokovať vlak natrvalo.
+- [x] E5.4 Matematiku spustiť až po príchode. Použiť `resolveProfileConstraints`, `generateMixedSchoolSeries`, `GameSession` a existujúce hodnotenie vrátane slovných úloh a indického násobenia. Rozpracovanú zákazku oddeliť od bežného konceptu tréningu.
+- [x] E5.5 Zobraziť dostupné a aktívne zákazky, mince, prístup k počítaniu, obchodom a flotile. Po splnení ukázať odmenu, vyplatiť ju raz a ponúknuť ďalšiu cestu. Vysvetliť čakanie bez požiadavky zostať v aplikácii.
+
+  - V prvej verzii sú dostupné obchod s koľajnicami a panel jedného vlaku. Od E6.2 a E6.3 sú obchod s vlakmi a správa viacerých vlakov v depe.
+
+### Prvá hrateľná verzia — prejsť na jednom detskom profile (§28)
+
+- [x] M01 Otvoriť Expres vedľa ostatných hier.
+- [x] M02 Zobraziť vlastný živý svet a domovskú stanicu.
+- [x] M03 Vyriešiť bežné príklady zo zvoleného učiva.
+- [x] M04 Vidieť pripísané mince aj po návrate na mapu.
+- [x] M05 Kúpiť drevené koľajnice.
+- [x] M06 Postaviť prejazdné spojenie dvoch miest.
+- [x] M07 Prijať zákazku pre povolenú tému.
+- [x] M08 Odoslať viditeľný vlak po vyznačenej trase.
+- [x] M09 Zavrieť aplikáciu počas jazdy.
+- [x] M10 Vrátiť sa a vidieť správnu polohu a čas.
+- [x] M11 Po príchode vyriešiť príklady zákazky.
+- [x] M12 Prevziať odmenu práve raz.
+- [x] M13 Modernizovať časť trate.
+- [x] M14 Vidieť kratší čas nasledujúcej jazdy na rovnakej trase. Porovnať bežné jazdy rovnakého vlaku pred modernizáciou a po nej, vynechať skrátenú úvodnú jazdu.
+- [x] M15 Načítať uložený svet bez voľnej rezervácie. Pridať do ročníka tému, ktorá pri založení sveta neexistovala. Až po zaškrtnutí rodičom vidieť nové mesto, postaviť k nemu trať a získať zákazku z novej témy. Po vypnutí, zapnutí a reštarte overiť jediné mesto, zachovaný postup a pôvodné trate.
+- [x] M16 Reštartovať a overiť zachovanie výsledkov, sveta, peňazí a polohy vlaku.
+
+## E6 — Rozvinutá sieť a učenie (§9–14, 31–34)
+
+- [x] E6.1 Doplniť mosty cez rieky a tunely cez hory. Nakresliť drevený, kamenný a oceľový most aj moderný viadukt. Overiť prekrytie vlaku nad vodou a skrytie v tuneli.
+- [x] E6.2 Pridať nákup a modernizácie parných, dieselových, elektrických, expresných, vysokorýchlostných, nákladných a tematických vlakov. Každý typ má vlastný model, kapacitu a rýchlosť.
+  - Prvý rýchlejší vlak stojí 2 000 mincí. Sedemdňový test počíta s 15 bežnými príkladmi denne vrátane jednej zásielky s tromi príkladmi a sporením po nákupe prvého dielika.
+- [x] E6.3 Zobraziť všetky viditeľné vlaky. V paneli flotily uviesť obrázok, meno, stav, štart, cieľ, zostávajúci čas, priebeh, zákazku a odmenu. Kliknutím centrovať mapu. Súbežné jazdy na tej istej trati odlíšiť vizuálne, bez zmeny času a bez simulácie kolízií.
+- [x] E6.4 Zaviesť stanice s kapacitou a mestá od osady cez dedinu, malé a veľké mesto po metropolu. Rast viazať na úspech, rôznorodosť, zákazky a dlhodobé opakovanie. Po prestávke úroveň neklesá.
+  - Osada, dedina, malé mesto, veľké mesto a metropola majú 2, 3, 4, 6 a 10 miest. Bodové a denné ciele sú v konfigurácii v6. Predchádzajúce výsledky sa preberú z dostupnej histórie.
+- [x] E6.5 Pridať týždenné, viacetapové, stavebné a tematické zákazky so zobrazením etáp a spoločnou odmenou. Železničné slovné úlohy rozšíria existujúce šablóny len v povolenom rozsahu.
+  - Výprava má dve až tri zastávky, pri jedinej téme aj návrat domov. Staviteľ týždňa funguje nezávisle od vlaku. Príbehy z vlaku sa zobrazia pri povolených slovných úlohách a dostupnej trase.
+- [x] E6.6 Zoradiť ponuky podľa nedávnych chýb, odstupu od precvičenia, nového učiva a opakovania. Pri rovnosti použiť reprodukovateľný výber. Otestovať aj konkrétnu násobilku a vysvetliť odporúčanie pozitívne.
+- [x] E6.7 Doplniť obmedzený príjem zo siete, staníc a rozvoja. Pripísať automaticky aj po prestávke, bez ručného vyberania a bez možnosti dokončiť svet samotným čakaním.
+
+**Overenie** — viac vlakov cestuje súčasne, iný čaká na úlohu. Po reštarte sa každý obnoví správne. Vypnutie jednej témy nezablokuje ostatné zákazky.
+
+## E7 — Celoročný svet a rodičia (§5, 15–17, 19–22, 31, 35, 38)
+
+- [x] E7.1 Rozšíriť rodičovský panel o tempo Pokojné / Štandardné / Rýchle, odporúčaný denný počet, mapu, históriu odmien, výsledky, chyby a odporúčania. Zmena tempa zachová majetok, prijaté odmeny aj rozbehnuté jazdy.
+- [x] E7.2 Pri zmene ročníka otvoriť nový svet. Sprístupniť návrat a opakovanie v starších svetoch s oddeleným majetkom a povoleniami. Overiť prepínanie bez prenosu mincí.
+- [x] E7.3 Pripraviť sezónne udalosti, tematické vlaky, dekorácie, míľniky a júnovú expedíciu naprieč povolenými témami. Umožniť dokončenie bez presného termínu. Pridať diplom, trofej a odmenu.
+- [x] E7.4 V osobnej sieni slávy ukázať ročníky, historické mapy, úspešné úlohy, mestá a ich úrovne, dĺžku siete, modernizácie, vlaky, zákazky a expedície.
+- [x] E7.5 Rozlíšiť oblasti krajiny a štyri sezóny. Doplniť vodopády, jazerá, motýle, farmy, kravy, ovce, kone, srnky, zajace, kačice, ryby a vtáky s pohybom podľa terénu. S mestom pribúdajú obyvatelia, doprava, parky, mlyny, svetlá a návestidlá. Voliteľný deň a noc nesmú zhoršiť čitateľnosť ani meniť pravidlá.
+- [x] E7.6 Doplniť jemný zvuk vlakov, píšťal, mostov, vody, vodopádov a vtákov. Samostatne vypnúť efekty a animácie, zachovať nezávislé nastavenia čítania a povzbudzovania. Pri obmedzenom pohybe zostane poloha a postup čitateľný.
+- [x] E7.7 Overiť zásady pre deti. Bez reklám, platenia, hazardu, loot boxov, verejných rebríčkov, straty majetku za chyby, povinných sérií a trestov za prestávku. Použiť výhradne vlastné alebo oprávnene použité objekty a zvuky.
+
+**Overenie** — návrat po prázdninách, zmena ročníka a vypnutie hry zachovajú progres. Rodič vidí pôvod každej odmeny.
+
+### Doplnenia pred E8 na želanie používateľa
+
+- [x] Vianočné stromčeky od 21. do 27. decembra vrátane a Santa na saniach 24. decembra podľa miestneho dátumu.
+- [x] Pridať prepínač zvukov vedľa mincí. Ukladať voľbu v profile spoločne s rodičovským nastavením.
+- [x] Pri pripísaní mincí zvuk mechanickej pokladne, pohyb číslic a zobrazenie prírastku. Rešpektovať samostatné nastavenia zvukov a pohybu.
+- [x] Pevné skaly, ktoré treba obísť. Zachovať prvú trať, prístup k mestám, uložené stavby aj historické mapy.
+
+## E8 — Simulácia, výkon a vydanie (§18, 25–30, 36–38)
+
+- [x] E8.1 Pripraviť samostatný simulátor bez rozhrania nad rovnakými pravidlami a cieľ `make simulate-express` s nastaviteľným seedom. Výsledok musí byť pri rovnakých vstupoch reprodukovateľný.
+- [x] E8.2 Simulovať september až jún, približne 180 školských dní, 10–15 minút denne a profily s 5, 15, 30 a 60 príkladmi denne. Zahrnúť prázdniny, vynechané dni, rôzne termíny odomknutia, tri tempá, stratégie výstavby, modernizácie a nákupu viacerých vlakov.
+- [x] E8.3 Vykázať denný a mesačný príjem, výdavky, zostatok, prepojené mestá, kúpené dieliky, priemerné cestovanie, zákazky, vlaky, modernizáciu a čas dokončenia. Porovnať aj neaktívneho hráča a opakovanie najľahších úloh.
+- [x] E8.4 Definovať merateľný podiel dokončených hlavných cieľov. Porovnať mesačný vývoj s orientačnými 5, 12, 22, 32, 43, 55, 67, 79, 90 a 100 %. Doladiť konfiguráciu pre bežného hráča bez kalendárnych zámkov. Uložiť vstupy a výsledky pred aj po úprave.
+- [x] Dodatok k E8.4 – Samostatne sledovať zvládnutie témy v každom meste. Postupne zvyšovať náročnosť zákaziek a po opakovanom zvládnutí najvyššej úrovne znížiť zárobok až na 10 %. Zachovať rodičovské obmedzenia aj prijaté zákazky.
+- [ ] E8.5 Merať veľkú mapu, početné vlaky a zvieratá na telefóne, tablete, počítači a v Android WebView. Cieľ je približne 60 FPS na výkonnom a stabilných 30 FPS na slabšom zariadení. Sprístupniť nízku, strednú a vysokú kvalitu bez rozdielu v pravidlách.
+  - Hotové sú voľby v ponuke Vzhľad krajiny a meranie 10 pohybujúcich sa vlakov v troch rozmeroch okna cez make benchmark-express. Výsledky sú v docs/game/TESTING.md. ADB nehlási žiadne zariadenia. Ostáva overenie na telefóne, tablete a v Android WebView vrátane cieľa 60 FPS na výkonnom zariadení.
+- [x] E8.6 Vykresľovať viditeľnú oblasť, zoskupovať objekty, recyklovať textúry, ukladať statické vrstvy, riadiť detail zoomom a obmedziť dekorácie. Zastaviť vykresľovanie pri skrytí. Skontrolovať pamäť po opakovanom návrate.
+- [x] E8.7 Overiť všetky scenáre §26 aj M01–M16, chyby zápisu, migráciu starej verzie, viac kariet, polnoc, zmenu času, režim offline a návrat po aktualizácii. Overiť pôvodné hry a tréningy bez zapnutého Expresu.
+- [ ] E8.8 Doplniť používateľský návod v README, dokumentáciu rozhodnutí, zdroje grafiky a zvukov, limity, známe chyby a nedokončené voliteľné položky. Potvrdiť vydanie až po úspešných kontrolách.
+  - [Návod](docs/game/NAVOD.md) obsahuje postup prvej zásielky, tri snímky z hry, nastavenia a riešenia problémov. Pred vydaním ostáva kontrola limitov, známych chýb a nedokončených položiek.
+
+## Kontroly a denník
+
+Pre každú etapu použiť `make test` a `make build`. Pri zmenách rozhrania spustiť `make dev` a `make test-web`. Nové testy zaradiť do existujúcich cieľov. Simulátor pridať do Makefile v E8. Čas a náhodu v testoch riadiť vstupmi bez čakania na reálne hodiny.
+
+| Dátum | Etapa | Dokončené a overené | Otvorené body a ďalší krok |
+|---|---|---|---|
+| 19. 12. 2026 | Príprava | P01–P03, prečítané zadanie a návrh plánu | Po odsúhlasení začať E1.1. Kód hry zatiaľ nevznikol. |
+| 19. 12. 2026 | E1 a E2 | Prvá mapa, mestá podľa učiva, uloženie, ovládanie a docs/game. Prešlo make test (145), make build, make test-web a make test-express. | Pokračovať ekonomikou a stavbou. Android zariadenie nebolo pripojené. |
+| 19. 12. 2026 | E3 | Mince za tréning, ochrana opakovaných zápisov, nákup, stavba, vylepšenie a hľadanie trasy. Prešlo make test (152), make build a make test-web. | Ďalej E4.1. Otvorené časti E3 závisia od vlakov, zákaziek a rozvoja. |
+| 19. 12. 2026 | E4 | Iskrička, výber cieľa, krátka úvodná a bežná jazda, kamera, obnova stavu a ochrana trate. Prešlo make test (155), make build, make test-web a make test-express. | Ďalej E5.1. Údaje zákaziek v E4.2 a E4.5 závisia od E5. |
+| 19. 12. 2026 | E5 a M01–M16 | Denné zákazky, prvá jazda so zásielkou, samostatné príklady, opravy a bonus. Prešlo make test (159), make build a make test-web vrátane make test-express. | Ďalej E6.1. Návrat po zatvorení simulovaný obnovením stránky. Fyzický Android nebol overený. |
+| 19. 12. 2026 | E6.1 | Štyri podoby mostov, tunely a zničenie odstránenej koľajnice po potvrdení. Prešlo make test (160), make build a make test-web vrátane kontroly obrazu a prechodu na počítanie. | Ďalej E6.2. Ceny konštrukcií sú predbežné do simulácie v E8. |
+| 19. 12. 2026 | E6.2 a E6.3 | Depo, sedem modelov, vylepšenia, výber vlaku pre zásielku, súbežné jazdy a sporenie. Prešlo make test (164), make build, make test-web a po úprave cien make test-express. | Ďalej E6.4. Cieľ prvého nákupu overený na siedmich dňoch. Celoročná simulácia zostáva v E8. |
+| 19. 12. 2026 | E6.4 a E3.7 | Rozvoj miest, prehľad staníc, kapacita a rezervácie. Prešlo make test (168), make build a make test-web vrátane kontroly piatich vzhľadov a obnovy. | Ďalej E6.5. V starších svetoch sa obnovia jednotlivé riešenia len z dostupných sérií a vyplatené zákazky z histórie peňaženky. |
+| 20. 12. 2026 | E6.5 | Týždenná výprava, rezervácie etáp, stavebná zákazka a železničné slovné úlohy. Prešlo make test (172), make build a opakovaný make test-web vrátane obnovenia medzi etapami. | Ďalej E6.6. Odmeny sú predbežné do simulácie v E8. |
+| 20. 12. 2026 | E6.6 | Odporúčania podľa výsledkov, nových tém a odstupu od precvičenia, cielená násobilka a príplatok za opakovanie. Prešlo make test (175), make build a make test-web. | Ďalej E6.7. Príplatok 25 mincí preveriť v simulácii E8. |
+| 20. 12. 2026 | E6.7 | Automatický príjem siete, stanice a história. Prešlo make test (178), make build a make test-web vrátane trojmesačnej prestávky, prerušeného zápisu a súbežného načítania. | Ďalej E7.1. Pomer 1 ku 8, najviac 24 mincí denne a rezerva 48 mincí sú predbežné do E8. |
+| 20. 12. 2026 | E7.1 a E3.1 | Rodičovská mapa iba na čítanie, história, výsledky, chyby, odporúčania, denný počet a tempo. Prešlo make test (181), make build a make test-web vrátane zmeny počas jazdy. Náhodná vzorka v teste slovných úloh 4. ročníka má pevný seed. | Ďalej E7.2. Prehľad výsledkov čerpá z posledných 10 sérií profilu. Základné odmeny 6, 8 a 12 mincí preveriť v E8. |
+| 20. 12. 2026 | E7.2 | Samostatné ročníky, výber starších svetov, obnova povolení, dokončenie výpravy a tréning bez prenosu mincí. Prešlo make test (184), make build, make test-web a rozšírený make test-express. | Ďalej E7.3. Pri starých mapách bez archívu sa obnovia povolené témy, chýbajúce rozsahy a násobilky použijú predvoľby ročníka. |
+| 20. 12. 2026 | E7.3 | Míľniky, tematické vlaky, vlajky, expedícia, trofej, diplom SVG a vlak Korunka. Prešlo make test (188), make build a opakovaný make test-web vrátane výpravy od decembra do júla. | Ďalej E7.4. Odmeny preveriť v E8. Stiahnutie diplomu overené v Chromium, fyzický Android zostáva otvorený. |
+| 20. 12. 2026 | E7.4 | Sieň slávy z mapy aj z Mojich úspechov, výsledky po ročníkoch, mestá, sieť, flotila, zákazky, expedície a historická mapa. Prešlo make test (191), make build a opakovaný make test-web vrátane kontroly uložených svetov a umiestnenia mapy na 360 px. | Ďalej E7.5. Staršie diplomy nemajú snímku mapy. Pri starších výsledkoch bez počítadla sa ukáže doložiteľné minimum. |
+| 20. 12. 2026 | E7.5 a E2.5 | Štyri obdobia, voliteľná noc, prírodné oblasti, vodopády, farmy, zvieratá, obyvatelia a doprava podľa rozvoja. Prešlo make test (195), make build, make test-express a opakovaný make test-web. | Ďalej E7.6. Na fyzickom Androide zostáva overiť výkon a čitateľnosť. |
+| 20. 12. 2026 | E7.6 | Vlastné zvuky vlaku, píšťaly, mosta, rieky, vodopádu a vtákov. Nezávislé nastavenia zvukov a animácií, overená poloha pri 50 % jazdy bez animácií. Prešlo make test (198), make build, make test-web a opakovaný make test-express. | Ďalej E7.7. Na fyzickom Androide zostáva overiť hlasitosť a návrat z pozadia. |
+| 20. 12. 2026 | E7.7 a uzavretie E7 | Kontrola zásad pre deti, zdrojov grafiky a zvukov, licencie v offline zostavení. Testy overili tréning počas jazdy, chyby bez straty majetku, prestávku, zmenu ročníka a vypnutie hry. Prešlo make test (199), make build a make test-web po spresnení kontroly revízie mapy. | Ďalej E8.1, reprodukovateľný simulátor. Kontrola sieťových požiadaviek pokrýva webové scenáre. Fyzický Android zostáva otvorený. |
+| 21. 12. 2026 | Doplnenia pred E8 | Vianočná výzdoba, pokladňa a skaly s obchádzkami. Prešlo make test (203), make build, make test-web a dodatočná kontrola dostupnosti miest na 1 200 mapách. | Ďalej E8.1. Na fyzickom zariadení ešte overiť zvuk a výkon. |
+| 21. 12. 2026 | E8.1 | Samostatný simulátor prvej trate nad pravidlami Expresu. Prešlo make test (208) a make build. Dva behy make simulate-express SEED=123 DAYS=3 vrátili bajtovo zhodný JSON. Overené aj predvolené vstupy a nulová úspešnosť. | Ďalej E8.2, školský rok a stratégie hráčov. Bez zmeny cien alebo odmien. |
+| 21. 12. 2026 | E8.2 | Modelový školský rok, 180 školských dní, štyri počty pokusov, tri tempá, dve dochádzky, dve odomykania a tri stratégie. Prešlo make test (212), make build, SCENARIO=year a SCENARIO=matrix. Výsledky sú v docs/game/simulations/year-v1-seed42.csv. | Ďalej E8.3, denné a mesačné ukazovatele, neaktívny hráč a najľahšie úlohy. |
+| 21. 12. 2026 | E8.3 | Denné a mesačné výkazy, pripojenie miest a plná modernizácia. Porovnanie zmiešaného učiva, sčítania, opakovania 1 + 1, neaktivity a prestávky. Prešlo make test (215), make build, SCENARIO=year, compare a matrix. Pôvodné údaje 144 scenárov sa zhodujú s E8.2. | Ďalej E8.4, meranie hlavných cieľov a vyváženie. Ceny a odmeny zatiaľ bez zmien. |
+| 21. 12. 2026 | E8.4 | Päť cieľov na mesto, mesačné porovnanie na 12 mapách v docs/game/simulations/balance-before.json a balance-after.json. Pri cene 1 800 mincí dokončilo sieť 10 z 12 behov, dva dosiahli 98 %. Prešlo make test (218), make build, make test-web, balance, compare a matrix (144 kombinácií). Pôvodná cena zopakovala všetkých 12 výsledkov. | Ďalej E8.5, výkon a voľba kvality. Pri ďalšom ladení sledovať prebytok mincí po rozšírení flotily. |
+| 21. 12. 2026 | Dodatok k E8.4 | Pravidlá 13 sledujú štyri úrovne úloh v každom meste a po zvládnutí štvrtej postupne znižujú sadzbu až na 10 %. Prešlo make test-web, po doplnení hraníc vlastného profilu aj make test (223) a make build. V simulácii balance dokončilo sieť 10 z 12 behov. | Ďalej E8.5, výkon a voľba kvality. |
+| 21. 12. 2026 | Zvuky v hre | Tlačidlo reproduktora pri minciach ovláda zvuk mapy aj pokladne. Prešlo make test (223), make build a make test-express vrátane prepnutia počas jazdy a kontroly profilu. | Ďalej E8.5. Na fyzickom Androide zostáva overiť zvuk a výkon. |
+| 21. 12. 2026 | E8.5 rozpracované | Automatika, tri ručné kvality, statické pozadie v nízkej kvalite. Prešlo make test (225), make build, make test-express a make benchmark-express. Pri 10 idúcich vlakoch v Chromium nízka aj stredná 30 FPS, vysoká 25,2 až 43,6 FPS. | Fyzické zariadenia a WebView čakajú na meranie. Ďalej E8.6, optimalizácia a pamäť. |
+| 21. 12. 2026 | E8.6 | Zdieľané pozadie pri oddialení, spoločná geometria brehov a maska tunelov, obmedzenie detailov a uvoľnenie plátna pri skrytí. Prešlo make test (225), make build, make test-express, make benchmark-express a make memory-express. Desať vlakov pri oddialení v Chromium dosiahlo 60 FPS vo vysokej kvalite. Po 23 návratoch zostalo 0 aktívnych plátien. | Ďalej E8.7. Merania na zariadeniach ostávajú v E1 a E8.5. |
+| 21. 12. 2026 | E8.7 | Prešlo make test (226), make build a make test-web vrátane obnovy, dvoch kariet, izolácie profilov, migrácie, polnoci, zmeny času, offline aktualizácie a tréningu bez Expresu. Opravený zoznam offline súborov a návrat potvrdených dokladov pri zmene nastavení. Pokrytie §26 a M01–M16 je v docs/game/TESTING.md. | Ďalej E8.8. Test aktualizácie webu nepokrýva fyzický Android ani aktualizáciu APK. |
+| 21. 12. 2026 | E8.8 – návod | Obrázkový návod v docs/game/NAVOD.md a obojsmerné prepojenie s README. Overené názvy ovládacích prvkov, miestne odkazy, nadpisy a snímky. | Vydanie zatiaľ nepotvrdené. |

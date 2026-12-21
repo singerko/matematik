@@ -10,7 +10,7 @@ import React, { useState, useEffect } from 'react';
 import { getProfiles, createProfile } from '../lib/storage';
 import { type Profile, type ProfileMode, type SchoolGrade } from '../lib/types';
 import { createDefaultSchoolSettings } from '../lib/schoolRules';
-import { User, Plus, ChevronRight, Github } from 'lucide-react'; // Ikonky
+import { User, Plus, ChevronRight } from 'lucide-react'; // Ikonky
 import { SingerLandLogo } from './SingerLandLogo';
 
 interface Props {
@@ -148,23 +148,7 @@ const ProfileSelector: React.FC<Props> = ({ onSelect }) => {
                     </button>
                 )}
             </div>
-            <a
-                href="http://github.com/singerko/matematik"
-                target="_blank"
-                rel="noreferrer"
-                className="btn"
-                style={{
-                    marginTop: '1rem',
-                    background: 'rgba(255,255,255,0.08)',
-                    color: '#cbd5e1',
-                    border: '1px solid rgba(255,255,255,0.12)',
-                    textDecoration: 'none',
-                    fontSize: '0.9rem',
-                }}
-            >
-                <Github size={18} className="mr-2" />
-                GitHub projekt
-            </a>
+
         </div>
     );
 };

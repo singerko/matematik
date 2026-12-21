@@ -110,12 +110,12 @@ export const getProblemMetadata = (problem: Problem): ProblemMetadata | null => 
         };
     }
 
-    const rounding = problem.expression.match(/^Zaokrúhli (\d+) na (desiatky|stovky)$/);
+    const rounding = problem.expression.match(/^Zaokrúhli (\d+) na (desiatky|stovky|tisícky)$/);
     if (rounding) {
         return {
             type: 'rounding',
             value: Number(rounding[1]),
-            place: rounding[2] === 'stovky' ? 100 : 10,
+            place: rounding[2] === 'tisícky' ? 1000 : rounding[2] === 'stovky' ? 100 : 10,
         };
     }
 

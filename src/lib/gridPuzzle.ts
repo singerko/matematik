@@ -1,3 +1,5 @@
+import { generateProblem } from './generator';
+import { suitableCalculation } from './difficulty';
 import { type Constraints, type MathOperation, type Problem } from './types';
 import { isMultiplicationTableTopic } from './schoolRules';
 
@@ -458,6 +460,7 @@ const buildPuzzleFromTemplate = (settings: Constraints, template: GridPuzzleTemp
             chosenResult = compute(chosenLeft, operation, chosenRight);
 
             if (!isEquationAllowed(operation, chosenRight, chosenResult, settings)) continue;
+            if (!suitableCalculation(settings.schoolGrade,operation,left,right)) continue;
             if (values[definition.result] !== undefined && values[definition.result] !== chosenResult) continue;
 
             equation = { ...definition, operation };
@@ -489,7 +492,7 @@ const buildPuzzleFromTemplate = (settings: Constraints, template: GridPuzzleTemp
 };
 
 export const generateGridPuzzle = (settings: Constraints): GridPuzzle => {
-    const maxAttempts = 500;
+    const maxAttempts = settings.schoolGrade && getGradeNumber(settings)>=3 ? 60 : 500;
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
         const template = pickTemplate(settings);
@@ -498,31 +501,33 @@ export const generateGridPuzzle = (settings: Constraints): GridPuzzle => {
     }
 
     const fallbackTemplate = TEMPLATES[0];
-    if (getGradeNumber(settings) >= 4) {
-        const useDivision = settings.schoolTopics?.includes('large_division') && !settings.schoolTopics?.includes('large_multiplication');
-        const divisor = 4;
-        const quotientA = 48;
-        const quotientB = 27;
-        const leftA = useDivision ? divisor * quotientA : 136;
-        const rightA = useDivision ? divisor : 4;
-        const resultA = useDivision ? quotientA : leftA * rightA;
-        const leftB = useDivision ? divisor * quotientB : 87;
-        const rightB = useDivision ? divisor : 6;
-        const resultB = useDivision ? quotientB : leftB * rightB;
-
-        return {
-            id: `${Date.now().toString(36)}-fallback-grade4`,
-            values: { a: leftA, b: rightA, r1: resultA, c: leftB, d: rightB, r2: resultB, c1: leftA + leftB, c2: rightA + rightB },
-            positions: fallbackTemplate.positions,
-            revealed: ['a', 'b', 'c', 'd'],
-            blanks: ['r1', 'r2', 'c1', 'c2'],
-            equations: [
-                { id: 'row-top', left: 'a', operation: useDivision ? '/' : '*', right: 'b', result: 'r1' },
-                { id: 'row-mid', left: 'c', operation: useDivision ? '/' : '*', right: 'd', result: 'r2' },
-                { id: 'col-left', left: 'a', operation: '+', right: 'c', result: 'c1' },
-                { id: 'col-mid', left: 'b', operation: '+', right: 'd', result: 'c2' },
-            ],
+    if (settings.schoolGrade && getGradeNumber(settings) >= 2) {
+        // Pure division often cannot form a cross without a quotient of one.
+        // Keep four blanks and generate each row under the same school limits.
+        const puzzle: GridPuzzle = {
+            id: Date.now().toString(36)+'-rows',
+            values: {}, positions: {}, revealed: [], blanks: [], equations: [],
         };
+        for (let i=0; i<4; i++) {
+            const operation = pickOperation(settings);
+            const topic = operation==='+' ? 'addition' : operation==='-' ? 'subtraction'
+                : operation==='*' ? 'multiplication' : 'division';
+            const task = generateProblem({...settings,schoolTopics:[topic],allowedOperations:[operation],missingOperandMode:'off'});
+            const m=task.metadata;
+            if (!m || (m.type!=='division' && m.type!=='addition' && m.type!=='subtraction' && m.type!=='multiplication')) {
+                throw new Error('Expected arithmetic for a grid row');
+            }
+            const [a,b] = m.type==='division' ? [m.dividend,m.divisor] : [m.left,m.right];
+            const ids = ['a'+i,'b'+i,'r'+i];
+            const blank = randomChoice(ids);
+            ids.forEach((id,j)=>{
+                puzzle.values[id]=[a,b,task.result][j];
+                puzzle.positions[id]={x:12+38*j,y:12+25*i};
+                (blank===id?puzzle.blanks:puzzle.revealed).push(id);
+            });
+            puzzle.equations.push({id:'row'+i,left:ids[0],right:ids[1],result:ids[2],operation});
+        }
+        return puzzle;
     }
 
     return {

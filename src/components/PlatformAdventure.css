@@ -1,0 +1,134 @@
+.expedition, .trail-card {
+    margin: auto;
+    background: linear-gradient(130deg,#243d70,#101e40);
+    border: 2px solid #526fa1;
+    border-radius: 24px;
+    color: white;
+    box-shadow: 0 15px 32px #040e253b;
+    font-weight: 800;
+}
+.expedition {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    width: min(100%,1080px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+    touch-action: none;
+}
+.expedition header, .expedition footer, .trail-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    gap: 10px;
+}
+.expedition header strong { text-align: center; font-size: 1.15rem; }
+.expedition header small { display:block; font-size: .79rem; color:#ade5ff; }
+.expedition button, .trail-card button {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap: 6px;
+    border: 1px solid #779ada;
+    border-radius: 15px;
+    background: linear-gradient(#41669d,#2e497b);
+    box-shadow: 0 4px #0f1738;
+    color:white;
+    font: inherit;
+    min-height: 44px;
+    min-width: 46px;
+    padding: 6px 12px;
+    cursor:pointer;
+    touch-action: manipulation;
+}
+.expedition header button { font-size:.84rem; }
+.expedition footer { justify-content:center; padding-bottom:15px; }
+.expedition footer button { width:min(21%,88px); min-height:56px; }
+.expedition footer svg { stroke-width:3; width:30px; height:30px; }
+.expedition button[aria-pressed=true] { border-color:#81fcec; background:#157386; }
+.expedition .trail-action, .trail-card .trail-action {
+    background: linear-gradient(#ffeb82,#ffb51e);
+    box-shadow: 0 5px #bf5917, inset 0 2px white;
+    border-color: #ffda56;
+    color: #44233a;
+    font-size:1.2rem;
+    font-weight:900;
+    width:min(100%,260px);
+}
+.expedition footer .trail-action { flex:1; max-width:260px; text-transform: uppercase; }
+.expedition button:active, .trail-card button:active { transform:translateY(3px); box-shadow:none; }
+.platform-scene { position:relative; flex:1; min-height:0; overflow:hidden; cursor:pointer; }
+.trail-land { position:absolute; inset:0; width:100%; height:100%; }
+.trail-fox { position:absolute; transform:translate(-50%,-92%); pointer-events:none; }
+.trail-fox .fox-jumping .fox-shadow { display:none; }
+.trail-info { position:absolute; inset:0 0 auto; pointer-events:none; }
+.trail-info b, .trail-tip {
+    background:#101f44ed;
+    border:2px solid #ffffff99;
+    padding:5px 10px;
+    border-radius:25px;
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:1rem;
+    box-shadow:0 3px 5px #11183b26;
+}
+.trail-info div { flex:1; position:relative; height:14px; background:#223663; border:2px solid #ffffffaf; border-radius:14px; }
+.trail-info i { display:block; background:#48f7c5; height:100%; border-radius:inherit; }
+.trail-info div svg { position:absolute; right:-6px; bottom:0; }
+.trail-tip { position:absolute; bottom:6%; left:50%; transform:translate(-50%,50%); white-space:nowrap; font-size:.9rem; }
+.trail-pause { position:absolute; inset:0; z-index:4; display:grid; overflow:auto; background:#091631b0; }
+.trail-card { display:flex; flex-direction:column; align-items:center; gap:18px; text-align:center; width:min(94%,400px); padding:25px; overflow:auto; max-height:100%; }
+.trail-card span { font-size:4rem; }
+.trail-card h2,.trail-card p { margin:0; }
+.trail-card strong { color:#ffde72; font-size:1.8rem; }
+.trail-quiz { text-align:center; color:#ffe184; font-weight:800; margin-bottom:5px; }
+@keyframes float-up { to { transform:translateY(-9px); } }
+@keyframes twinkle { to { transform:rotate(12deg) scale(1.09); } }
+@keyframes picked { to { transform:translateY(-48px) scale(1.7); opacity:0; } }
+.trail-land .float { animation:float-up 1.9s ease-in-out alternate infinite; }
+.trail-land .twinkle { animation:twinkle .85s ease-in-out alternate infinite; }
+.trail-land .picked > * { animation:picked .32s ease-out forwards; }
+[data-blocked=true] .fox-leg { animation:none; }
+@media (max-height:520px) {
+    .expedition :is(header,footer) { padding:2px 9px 5px; }
+    .expedition header strong { font-size:.93rem; }
+    .expedition header small { display:inline; margin-left:6px; }
+    .expedition footer button { min-height:44px; }
+    .trail-info { padding:3px 8px; }
+    .trail-info b,.trail-tip { padding:2px 7px; font-size:.78rem; }
+    .trail-quiz { display:none; }
+    .trail-card { gap:8px; padding:10px; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .expedition * { animation:none!important; }
+    .trail-land .picked { opacity:0; }
+}
+.expedition[data-paused=true] * { animation-play-state:paused; }
+.trail-medal { display:flex; align-items:flex-end; gap:8px; }
+@media (prefers-reduced-motion:no-preference) {
+    .trail-medal svg { animation:win-star .4s cubic-bezier(.2,1.8,.4,1) backwards; }
+    .trail-medal svg:nth-child(2) { animation-delay:.15s; }
+    .trail-medal svg:nth-child(3) { animation-delay:.3s; }
+}
+@keyframes win-star { from { transform:scale(0) rotate(-35deg); } }
+@keyframes waves { to { transform:translateX(-32px); } }
+@keyframes vortex-turn { to { transform:rotate(360deg); } }
+@keyframes portal-fall { to { transform:translateY(60%) rotate(-1turn) scale(0); opacity:0; } }
+@keyframes water-fall { to { transform:translateY(95%) rotate(28deg); opacity:0; } }
+@keyframes splash-ring { from { transform:scale(.2); } to { transform:scale(1.6); opacity:0; } }
+.stream-waves { animation:waves 1.4s linear infinite; }
+.mill-blades { animation:vortex-turn 12s linear infinite; }
+.warp-spin { animation:vortex-turn 1.3s linear infinite; }
+.trail-fox[data-fall=warp] .runner-fox { animation:portal-fall .7s ease-in forwards; }
+.trail-fox[data-fall=water] .runner-fox { animation:water-fall .5s ease-in forwards; }
+.trail-splash {
+    position:absolute; inset:65% 0 -12%; border:6px dotted #baffff;
+    border-radius:50%; animation:splash-ring .75s ease-out forwards; z-index:3;
+}
+[data-fall=warp] .trail-splash { border-color:#ff8beb; }
+.platform-scene[data-jump=true] .trail-tip { background:#ffdf60; color:#342148; }
+.expedition header strong { overflow-wrap:anywhere; }

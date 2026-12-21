@@ -12,6 +12,9 @@ export const getProfiles = (): Profile[] => {
                 ? {
                     ...DEFAULT_SCHOOL_SETTINGS,
                     ...profile.schoolSettings,
+                    maxSecondOperand: profile.schoolSettings.grade !== 'grade1' && profile.schoolSettings.maxSecondOperand === 1
+                        ? 2 : profile.schoolSettings.maxSecondOperand,
+                    maxLongDividend: profile.schoolSettings.maxLongDividend ?? (profile.schoolSettings.grade === 'grade5' ? 9999 : DEFAULT_SCHOOL_SETTINGS.maxLongDividend),
                     enabledTopics: Array.isArray(profile.schoolSettings.enabledTopics)
                         ? profile.schoolSettings.enabledTopics
                         : DEFAULT_SCHOOL_SETTINGS.enabledTopics,

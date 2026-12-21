@@ -11,6 +11,9 @@ const GuidedCorrectionVisual: React.FC<Props> = ({ guided, revealFinal = false }
 
     const { visual } = guided;
     const isAddition = visual.kind === 'make_ten_addition';
+    const start = visual.start % 10;
+    const filled = isAddition ? start : 10 + start;
+    const changed = guided.solved ? (isAddition ? visual.bridge : -visual.bridge) : 0;
     const values = isAddition
         ? [
             { label: `${visual.start}`, color: '#93c5fd' },
@@ -29,6 +32,11 @@ const GuidedCorrectionVisual: React.FC<Props> = ({ guided, revealFinal = false }
 
     return (
         <div style={{ marginTop: '0.75rem' }}>
+            {(isAddition ? visual.start < 10 : visual.start < 20) && <div className="ten-frame">
+                {Array.from({ length: isAddition ? 10 : filled }, (_,i) =>
+                    <span key={i} className={i < filled+changed ? (i<filled?'blue':'orange') : ''}>{i < filled+changed ? '●':'○'}</span>)}
+            </div>}
+            {visual.start < 10 && isAddition && visual.bridge + visual.rest <= 20 && <div className="loose">{'●'.repeat(Math.max(0,visual.bridge + visual.rest - changed))}</div>}
             <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
                 {values.map((value, index) => (
                     <React.Fragment key={`${value.label}-${index}`}>
@@ -44,7 +52,7 @@ const GuidedCorrectionVisual: React.FC<Props> = ({ guided, revealFinal = false }
                                 textAlign: 'center',
                             }}
                         >
-                            {value.label}
+                            {!guided.solved && index===1 ? (isAddition?'+ ?':'− ?') : !guided.solved && index===3 ? '…' : value.label}
                         </div>
                         {index < values.length - 1 && (
                             <div style={{ color: '#64748b', fontWeight: 800 }}>→</div>

@@ -169,6 +169,7 @@ export interface TutorialCategory {
 }
 
 export interface Constraints {
+    latticeMode?: 'guided' | 'solo' | 'test' | 'adaptive';
     allowedOperations: MathOperation[];
     maxNumbers: number; // e.g. 3 for a+b+c
     allowNegativeIntermediates: boolean; // if false, no sub-expression can be negative
@@ -185,6 +186,8 @@ export interface Constraints {
     allowedMultiplicationTables?: number[];
     allowedDivisionDivisors?: number[];
     schoolTopics?: SchoolTopic[];
+    railwayStory?: boolean;
+    challengeTopics?: SchoolTopic[];
     missingOperandMode?: 'off' | 'only' | 'mixed';
     allowRoundTensOperand?: boolean;
     crossingTensMode?: 'any' | CrossingTensMode;
@@ -201,15 +204,18 @@ export interface Constraints {
     trainingMode?: TrainingMode;
     practiceStyle?: PracticeStyle;
     maxSecondOperand?: number; // limit second (right) operand, e.g. 10 for "first up to 100, second up to 10"
-    schoolGrade?: SchoolGrade; // optional hint for word-problem complexity
+    expressLevel?: number;
+    schoolGrade?: SchoolGrade; // difficulty rules for school profiles
     unitConversionCategories?: UnitConversionCategory[];
 }
 
 export interface SchoolSettings {
+    latticeMode?: Constraints['latticeMode'];
     indianMultiplicationCount?: number;
     grade: SchoolGrade;
     problemCount: number;
     enabledTopics: SchoolTopic[];
+    challengeTopics?: SchoolTopic[];
     multiplicationTables?: number[];
     divisionDivisors?: number[];
     maxValue?: number;
@@ -229,6 +235,20 @@ export interface SchoolSettings {
 }
 
 export interface Profile {
+    previousGrades?: Partial<Record<SchoolGrade, SchoolSettings>>;
+    expressEnabled?: boolean;
+    expressSounds?: boolean;
+    expressAnimations?: boolean;
+    expressPace?: keyof typeof import('./express/config').rules.paces;
+    expressDailyGoal?: number;
+    pendingCoins?: { id: string; region: SchoolGrade | 'custom'; amount: number; time: number; correct?: number; learning?: import('./express/growth').Learning[] }[];
+    parentPin?: { salt: string; hash: string };
+    voice?: boolean; // Shared setting in older profiles
+    readingVoice?: boolean;
+    praiseVoice?: boolean;
+    buddy?: boolean;
+    largeControls?: boolean;
+    explorer?: boolean;
     id: string;
     name: string;
     mode?: ProfileMode;
@@ -278,7 +298,7 @@ export type ProblemMetadata =
     | { type: 'order_operations'; hasParentheses: boolean; a: number; b: number; c: number }
     | { type: 'divisibility'; number: number; divisor: number }
     | { type: 'multiple_request'; order: number; base: number }
-    | { type: 'divisor_request'; number: number }
+    | { type: 'divisor_request'; number: number; proper?: boolean }
     | { type: 'fraction_numerator'; denominator: number; numerator: number }
     | { type: 'fraction_denominator'; denominator: number }
     | { type: 'fraction_name'; label: 'polovica' | 'tretina' | 'štvrtina' }
@@ -316,6 +336,7 @@ export type ProblemMetadata =
     | { type: 'arabic_to_roman'; value: number; roman: string };
 
 export interface Problem {
+    schoolTopic?: SchoolTopic;
     id: string;
     kind?: ProblemKind;
     expression: string; // The display string, e.g. "3 + (2 * 5)"
@@ -330,6 +351,8 @@ export interface Problem {
 }
 
 export interface TrainingResult {
+    support?: 'independent' | 'corrected' | 'hint' | 'solution' | 'missed' | 'timeout';
+    mistakes?: number;
     problem: Problem;
     userAnswer: number | string;
     correct: boolean;
@@ -339,6 +362,7 @@ export interface TrainingResult {
 }
 
 export interface TrainingSessionHistoryItem {
+    express?: { region: SchoolGrade | 'custom'; coins: number };
     id: string;
     completedAt: string;
     totalProblems: number;
@@ -407,6 +431,8 @@ export interface ErrorDiagnosisStats {
 }
 
 export interface ProfileProgress {
+    badges?: string[];
+    lastBadges?: string[];
     topics: Record<string, TopicProgress>;
     errorDiagnoses?: Record<string, ErrorDiagnosisStats>;
     sessionsCompleted: number;

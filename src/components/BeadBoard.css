@@ -1,0 +1,246 @@
+.bead-board {
+    --bead-step: .39s;
+    --ten: #d3baff;
+    --blue: #70dcff;
+    --gold: #ffbf46;
+    --bridge: #65f1af;
+    --rest: #ff94dc;
+    background: linear-gradient(150deg,#263d75,#152550 75%);
+    border: 1px solid #536a9d;
+    box-shadow: inset 0 1px 0 #ffffff17, 0 7px 20px #0002;
+    border-radius: 1.4rem;
+    padding: .65rem clamp(.3rem, 2vw, 1rem);
+    width: 100%;
+    font-variant-numeric: tabular-nums;
+    color: #f8fafc;
+}
+.bead-board .blue { color: var(--blue); }
+.bead-board .gold { color: var(--gold); }
+.bead-math {
+    display: grid;
+    grid-template-columns: repeat(3, max-content);
+    column-gap: .24em;
+    width: fit-content;
+    margin-inline: auto;
+    font-size: clamp(1.5rem, 10cqw, 3.1rem);
+    font-weight: 900;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+.bead-equation {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+}
+.bead-answer {
+    display: inline-block;
+    min-width: 1.6em;
+    border-radius: .4em;
+    background: #0e1b40;
+    color: white;
+    border: 2px solid #97aaf3;
+}
+.bead-answer[data-correct=true] { border-color: #34d399; color: #a7f3d0; }
+.bead-controls, .bead-controls button, .bead-hint {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+/* Anchor the fork to the second operand without widening its column. */
+.bead-split {
+    grid-column: 2;
+    justify-self: center;
+    width: 0;
+    display: grid;
+    justify-content: center;
+    grid-template-columns: 1.65em 1.1em 1.65em;
+    align-items: center;
+    font-size: clamp(1rem, 6cqw, 1.65rem);
+    font-weight: 850;
+    padding-bottom: .28em;
+}
+.bead-arrows {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin-bottom: .15em;
+}
+.bead-split b {
+    line-height: 1.55;
+    border-radius: .4em;
+    background: #132245;
+    outline: 1px solid currentColor;
+}
+.bead-math .bridge { color: var(--bridge); }
+.bead-math .rest { color: var(--rest); }
+.bead-split b[data-on=true] { outline: 2px solid currentColor; box-shadow: inset 0 0 .65rem #ffffff28; }
+.bead-step {
+    grid-column: 1 / -1;
+    font-size: clamp(1rem, 5.5cqw, 1.45rem);
+    font-weight: 800;
+}
+.bead-ten-number {
+    display: inline-block;
+    border-radius: .45em;
+    padding-inline: .2em;
+}
+.bead-ten-number[data-full=true] { background: var(--ten); color: #24194e; }
+@media (prefers-reduced-motion: no-preference) {
+    .bead-equation[data-done=true] {
+        animation: bead-equation-pulse .7s ease-in-out .55s;
+    }
+    .bead-equation[data-paused=true] { animation-play-state: paused; }
+    @keyframes bead-equation-pulse {
+        0%, 100% { transform: scale(1); }
+        45% { transform: scale(1.11); filter: drop-shadow(0 0 .16em #b5dfffaa); }
+    }
+    .bead-split b[data-pulse=true] { animation: bead-number-pulse var(--bead-step) ease-out; }
+    @keyframes bead-number-pulse {
+        0%, 100% { transform: scale(1); }
+        58% { transform: scale(1.22); box-shadow: 0 0 .45em currentColor; }
+    }
+    .bead-ten { transform-origin: 317px 24px; animation: ten-reveal .5s ease-out both; }
+    @keyframes ten-reveal {
+        from { transform: scale(0); }
+        65% { transform: scale(1.09); }
+        to { transform: scale(1); }
+    }
+}
+.bead-tray { display: block; width: 100%; max-width: 30rem; margin: .35rem auto 0; overflow: visible; }
+.bead-tray[data-row-math=true] { max-width: 36rem; }
+.bead-position { transition: transform .48s .16s ease-in-out; }
+.bead-flight { animation: bead-exchange .8s both; }
+@keyframes bead-exchange {
+    0%, 100% { transform: none; }
+    20% { transform: var(--from); animation-timing-function: ease-in-out; }
+    80% { transform: var(--to); }
+}
+.bead-ball { animation: bead-arrive var(--bead-step) ease-out both; }
+.bead-pop { animation: bead-pop .23s ease-in both; }
+.bead-spark { animation: bead-burst .38s .12s ease-out both; }
+@keyframes bead-arrive {
+    0% { transform: scale(0); }
+    65% { transform: scale(1.18); }
+    85% { transform: scale(.93); }
+    100% { transform: scale(1); }
+}
+@keyframes bead-pop {
+    0% { transform: scale(1); }
+    62% { transform: scale(1.25); }
+    100% { transform: scale(0); }
+}
+@keyframes bead-burst {
+    0% { opacity: 0; transform: translateY(-7px); }
+    25% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-25px) scale(.3); }
+}
+.bead-hint {
+    min-height: 2.25rem;
+    font-size: clamp(.85rem, 4.25cqw, 1.1rem);
+    font-weight: 700;
+    color: #e2ebff;
+}
+.bead-equality { font-size: 1.35rem; font-weight: 900; }
+.bead-controls { gap: .35rem; flex-wrap: wrap; }
+.bead-controls button {
+    background: #384e82;
+    min-height: 44px;
+    min-width: 44px;
+    border-radius: .85rem;
+    color: white;
+    border: 1px solid #6176a6;
+    font: inherit;
+    font-size: clamp(.85rem, 4cqw, 1rem);
+    font-weight: 750;
+    gap: .28rem;
+    padding: 0 .45rem;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.bead-controls .bead-play { background: #b6f4dd; color: #123849; min-width: 6rem; }
+.bead-controls button:active { transform: scale(.96); }
+.bead-controls button:disabled { opacity: .44; }
+.game-session.bead-session { max-width: 600px; }
+.game-session.bead-session .game-stage { padding-block: .2rem; }
+.game-session.bead-session .journey-header { padding-block: .1rem; }
+@media (max-height: 800px) {
+    .game-session.bead-session .keypad-btn { height: 3.25rem; }
+    .bead-session .buddy-game-row { display: none; }
+    .game-session.bead-session .adventure-track { margin-block: .7rem 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .bead-position { transition: none; }
+    .bead-flight, .bead-ball, .bead-spark, .bead-pop { animation: none; }
+    .bead-spark, .bead-pop { opacity: 0; }
+}
+
+/* Size the equation and controls against the space left after safe-area insets. */
+.bead-session .game-stage {
+    min-width: 0;
+    container-type: inline-size;
+}
+@container (max-width: 340px) {
+    .bead-controls { gap: .25rem; }
+    .bead-controls button { padding: 0 .25rem; }
+    .bead-controls .bead-play svg { display: none; }
+    .bead-controls .bead-play { min-width: 5.25rem; }
+}
+@container (max-width: 285px) {
+    .bead-controls .bead-swap-label { display: none; }
+}
+@media (max-height: 735px) {
+    .game-session.bead-session { padding-bottom: 0; }
+    .game-session.bead-session .keypad-grid { gap: .25rem; margin-top: .25rem; }
+    .game-session.bead-session .keypad-grid .keypad-btn {
+        min-height: 44px;
+        height: clamp(44px, 7.2dvh, 50px);
+        padding: 0;
+    }
+    .game-session.bead-session .help-trigger { margin: 0; min-height: 44px; padding-block: .25rem; }
+    .bead-session .bead-board { padding-block: .35rem; }
+    .bead-session .bead-hint { min-height: 1.8rem; }
+    .game-session.bead-session .adventure-track { margin-block: .55rem .75rem; }
+}
+@media (max-height: 690px) {
+    .bead-session .adventure-track { display: none; }
+    .game-session.bead-session .game-stage { padding-block: 0; }
+    .bead-session .bead-board { padding-block: .2rem; }
+    .bead-session .bead-split { padding-bottom: .12em; }
+    .bead-session .bead-math { font-size: min(9cqw, 1.8rem); }
+    .bead-session .bead-split { font-size: 1rem; }
+    .bead-session .bead-tray { margin-top: .15rem; max-height: 11.5dvh; }
+    .bead-session .bead-hint { min-height: 1.6rem; }
+    .game-session.bead-session .journey-header { padding-block: 0; }
+}
+/* In landscape the child can see the beads while typing. */
+@media (orientation: landscape) and (min-width: 540px) and (max-height: 540px) {
+    #root:has(.bead-session) {
+        padding-top: max(env(safe-area-inset-top), .35rem);
+        padding-bottom: max(env(safe-area-inset-bottom), .35rem);
+        padding-left: max(env(safe-area-inset-left), .55rem);
+        padding-right: max(env(safe-area-inset-right), .55rem);
+    }
+    .game-session.bead-session {
+        display: grid;
+        max-width: 960px;
+        grid-template-columns: minmax(0, 1.35fr) minmax(14rem, 1fr);
+        grid-template-rows: auto auto auto;
+        align-content: center;
+        align-content: safe center;
+        gap: .35rem clamp(.5rem, 2vw, 1.25rem);
+        justify-items: center;
+    }
+    .bead-session .game-stage { grid-area: 1 / 1 / 4 / 2; }
+    .bead-session .journey-header { grid-area: 1 / 2; padding-inline: 0; }
+    .bead-session .help-trigger { grid-area: 2 / 2; width: 100%; }
+    .bead-session .keypad-grid { grid-area: 3 / 2; }
+    .game-session.bead-session .keypad-grid { margin-top: 0; }
+    .game-session.bead-session .keypad-grid .keypad-btn { height: clamp(44px, 14dvh, 64px); }
+    .bead-session .math-pad-trigger { min-width: 44px; }
+    .bead-session .math-pad-trigger span { display: none; }
+    .bead-session .journey-counter { font-size: .9rem; }
+    .bead-session .bead-math { font-size: clamp(1.6rem, 9.5dvh, 2.8rem); }
+    .bead-session .bead-split { font-size: clamp(1rem, 5.4dvh, 1.4rem); }
+    .bead-session .bead-tray { max-height: 24dvh; }
+    .bead-session .bead-board { padding-inline: .35rem; }
+}

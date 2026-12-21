@@ -1,3 +1,4 @@
+import { Listen } from './LearningAid';
 import IndianMultiplicationTutorialView from './tutorials/IndianMultiplicationTutorialView';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Pause, Play, SkipBack, SkipForward, Volume2 } from 'lucide-react';
@@ -10,6 +11,7 @@ import ArithmeticTutorialView from './tutorials/ArithmeticTutorialView';
 interface Props {
     script: TutorialScript;
     onBack: () => void;
+    onExplore: () => void;
 }
 
 const flattenCues = (script: TutorialScript) =>
@@ -22,7 +24,7 @@ const flattenCues = (script: TutorialScript) =>
         }))
     );
 
-const MethodHelp: React.FC<Props> = ({ script, onBack }) => {
+const MethodHelp: React.FC<Props> = ({ script, onBack, onExplore }) => {
     const flattened = useMemo(() => flattenCues(script), [script]);
     const [currentIndex, setCurrentIndex] = useState(0);
     const [isPlaying, setIsPlaying] = useState(false);
@@ -95,9 +97,10 @@ const MethodHelp: React.FC<Props> = ({ script, onBack }) => {
                     <div style={{ fontWeight: 800 }}>{script.title}</div>
                     <div style={{ color: '#cbd5e1', fontSize: '0.95rem' }}>{currentEntry.stepTitle}</div>
                 </div>
-                <div style={{ width: '72px' }} />
+                <Listen text={currentCue.speechText ?? currentEntry.stepTitle} />
             </div>
 
+            {currentIndex === flattened.length-1 && <button className="soft" onClick={onExplore}>📚 Dokončiť · Objaviteľ</button>}
             <div className="glass card">
                 {currentCue.state.kind === 'indian_multiplication' ? (
                     <IndianMultiplicationTutorialView state={currentCue.state} />

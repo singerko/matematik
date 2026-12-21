@@ -1,79 +1,50 @@
+/* The app uses a dark surface even when the device prefers light mode. */
 .lattice-session,
 .lattice-tutorial {
-  --lattice-bg: #fff;
-  --lattice-ink: #14234a;
-  --lattice-line: #546482;
-  --lattice-field: #eef2ff;
-  --lattice-band: #fde68a;
-  --lattice-focus: #2563eb;
-  --lattice-good: #166534;
-  --lattice-bad: #991b1b;
-  --lattice-good-bg: #dcfce7;
-  --lattice-bad-bg: #fee2e2;
+  --lattice-bg: #172449;
+  --lattice-ink: #f8fafc;
+  --lattice-line: #627fae;
+  --lattice-field: #10192f;
+  --lattice-band: #78511d;
+  --lattice-focus: #a4baff;
+  --lattice-good: #78ebbd;
+  --lattice-bad: #ffa8b6;
+  --lattice-good-bg: #125447;
+  --lattice-bad-bg: #762f48;
   color: var(--lattice-ink);
-}
-
-@media (prefers-color-scheme: dark) {
-  .lattice-session,
-  .lattice-tutorial {
-    --lattice-bg: #172249;
-    --lattice-ink: #f8fafc;
-    --lattice-line: #a5b4ce;
-    --lattice-field: #0d1633;
-    --lattice-band: #624520;
-    --lattice-good: #86efac;
-    --lattice-bad: #fecaca;
-    --lattice-good-bg: #14532d;
-    --lattice-bad-bg: #7f1d1d;
-  }
 }
 
 .lattice-session {
   width: min(100%, 76rem);
   margin-inline: auto;
-  padding: 0.25rem 0.25rem 1rem;
+  padding-bottom: 1rem;
 }
 
-.lattice-session-header,
 .lattice-card {
-  background: var(--lattice-bg);
+  background: linear-gradient(140deg, #22396c, #15234b);
   color: var(--lattice-ink);
 }
 
-.lattice-session-header {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  gap: 0.5rem;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.75rem;
-  padding: 0.6rem;
+.lattice-session .journey-header {
+  max-width: 600px;
+  margin-inline: auto;
 }
-
-.lattice-session-header h1 { font-size: clamp(0.95rem, 3vw, 1.3rem); margin: 0; }
-
-.lattice-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
-  gap: 0.75rem;
-  align-items: start;
-}
-
-@media (max-width: 600px) {
-  .lattice-cards { grid-template-columns: minmax(0, 1fr); }
-}
+.lattice-session .lattice-highlight-factor { color: #ffec93; }
+.lattice-session .lattice-result { border: 2px solid #395c90; border-radius: 0.75rem; }
+.lattice-session .lattice-result[data-mark=correct] { border-color: var(--lattice-good); }
+.lattice-session .lattice-result[data-mark=incorrect] { border-color: var(--lattice-bad); }
+.lattice-session .lattice-key.btn { background: #ffffff19; border-color: #ffffff26; }
+.lattice-session .lattice-key.btn:active { background: #ffffff38; }
 
 .lattice-card {
   display: grid;
   gap: 0.65rem;
   padding: 0.75rem;
-  margin: 0;
+  margin: 0 auto;
+  max-width: 32rem;
 }
 
-.lattice-card h2 { font-size: 1.1rem; text-align: center; margin: 0; }
-.lattice-card h2 span { margin-inline-start: 0.5rem; }
+.lattice-card h2 { font-size: 1.45rem; text-align: center; margin: 0; }
 
 .lattice-grid {
   display: grid;
@@ -131,17 +102,24 @@ button.lattice-field, button.lattice-key { touch-action: manipulation; cursor: p
 .lattice-field[data-mark="correct"] { background: var(--lattice-good-bg); border-color: var(--lattice-good); }
 .lattice-field[data-mark="incorrect"] { background: var(--lattice-bad-bg); border-color: var(--lattice-bad); }
 .lattice-field[data-active="true"] { border-color: var(--lattice-focus); box-shadow: inset 0 0 0 2px var(--lattice-focus); }
-.lattice-field[data-active="true"]:not([data-mark]) { color: #fff; background: var(--lattice-focus); }
+.lattice-field[data-active="true"]:not([data-mark]) { color: #fff; background: #38469b; }
 .lattice-field:focus-visible, .lattice-key:focus-visible { outline: 2px solid var(--lattice-ink); outline-offset: 2px; }
 
-.lattice-keypad, .lattice-card-actions { display: grid; gap: 0.25rem; }
-.lattice-keypad { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.lattice-card-actions { grid-template-columns: auto 1fr; }
 .lattice-key.btn { background: var(--lattice-field); color: var(--lattice-ink); border: 1px solid var(--lattice-line); min-width: 44px; min-height: 44px; padding: 0.3rem; }
 .lattice-success { display: flex; gap: 0.35rem; align-items: center; color: var(--lattice-good); font-weight: 750; }
 .lattice-feedback:empty { display: none; }
-.lattice-feedback .buddy-bubble { background: var(--lattice-field); color: var(--lattice-ink); }
-.lattice-diagonal-note, .lattice-completion { text-align: center; margin: 0.75rem 0 0; }
+.lattice-feedback { text-align: center; }
+.lattice-diagonal-note { text-align: center; margin: 0.75rem 0 0; }
 .lattice-tutorial { background: var(--lattice-bg); border-radius: 0.75rem; padding: 0.65rem; }
 .lattice-tutorial .lattice-field { min-height: 44px; background: transparent; border-color: transparent; }
 .lattice-tutorial-result { text-align: center; font-size: 1.2rem; margin-top: 0.5rem; }
+
+.lattice-card .keypad-grid { justify-self: center; margin-top: 0; }
+.lattice-card .keypad-btn { touch-action: manipulation; }
+.lattice-card p { margin: 0; }
+@media (max-height: 920px) {
+  .lattice-card { gap: 0.4rem; padding: 0.55rem; }
+  .lattice-card .lattice-grid { width: min(100%, clamp(224px, 100dvh - 525px, 304px)); }
+  .lattice-card .keypad-grid .keypad-btn { height: clamp(48px, 6dvh, 56px); }
+  .lattice-card:has(.carry) .lattice-grid { max-width: 230px; }
+}

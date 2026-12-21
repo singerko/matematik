@@ -1,3 +1,4 @@
+import { challengeFactors } from './difficulty';
 import type { MultiplicationTableTopic, SchoolGrade, SchoolSettings, SchoolTopic } from './types';
 
 export const MULTIPLICATION_TABLE_TOPICS: MultiplicationTableTopic[] = [
@@ -61,11 +62,11 @@ export const getGradeCapabilities = (grade: SchoolGrade): GradeCapabilities => {
                 availableTopics: ['addition', 'subtraction', 'word_problem', 'number_comparison', 'money_coins', 'logical_sequences'],
                 maxProblemCount: 30,
                 addition: {
-                    allowCrossingTensToggle: false,
+                    allowCrossingTensToggle: true,
                     restrictToRoundTensToggle: false,
                 },
                 subtraction: {
-                    allowCrossingTensToggle: false,
+                    allowCrossingTensToggle: true,
                     restrictToRoundTensToggle: false,
                 },
                 multiplication: {
@@ -123,14 +124,14 @@ export const getGradeCapabilities = (grade: SchoolGrade): GradeCapabilities => {
                 multiplication: {
                     selectableTables: [2, 3, 4, 5, 6, 7, 8, 9, 10],
                     forceAllTables: false,
-                    maxOperand: 999,
-                    maxProduct: 9999,
+                    maxOperand: 10,
+                    maxProduct: 100,
                 },
                 division: {
                     selectableDivisors: [2, 3, 4, 5, 6, 7, 8, 9, 10],
                     forceAllDivisors: false,
                     maxDivisor: 10,
-                    maxQuotient: 333,
+                    maxQuotient: 10,
                     integerOnly: true,
                 },
             };
@@ -157,13 +158,13 @@ export const getGradeCapabilities = (grade: SchoolGrade): GradeCapabilities => {
                 availableTopics: ['multiplication', 'division', 'long_division', 'order_operations', 'divisibility', 'multiples_divisors', 'fractions_intro', 'decimals_intro', 'cube_solids', 'coin_equations', 'egyptian_fractions', 'word_problem', 'rounding', 'unit_conversion', 'geometry_area'],
                 maxProblemCount: 50,
                 multiplication: {
-                    selectableTables: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+                    selectableTables: [...challengeFactors],
                     forceAllTables: true,
                     maxOperand: 10,
                     maxProduct: 100,
                 },
                 division: {
-                    selectableDivisors: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+                    selectableDivisors: [...challengeFactors],
                     forceAllDivisors: true,
                     maxDivisor: 10,
                     maxQuotient: 10,
@@ -239,9 +240,10 @@ export const createDefaultSchoolSettings = (grade: SchoolGrade): SchoolSettings 
                 grade,
                 problemCount: 10,
                 enabledTopics: ['multiplication', 'division', 'order_operations', 'divisibility', 'multiples_divisors', 'fractions_intro'],
-                multiplicationTables: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-                divisionDivisors: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+                multiplicationTables: [...challengeFactors],
+                divisionDivisors: [...challengeFactors],
                 maxValue: 100,
+                maxLongDividend: 9999,
                 crossingTensMode: 'non_crossing',
                 restrictToRoundTens: false,
                 problemFormat: 'standard',

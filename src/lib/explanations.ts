@@ -71,7 +71,7 @@ export const isAnswerCorrect = (problem: Problem, userAnswer: number | string): 
     if (answer === null) return false;
 
     if (metadata?.type === 'divisor_request') {
-        return Number.isInteger(answer) && answer > 1 && metadata.number % answer === 0;
+        return Number.isInteger(answer) && answer > 1 && (!metadata.proper || answer < metadata.number) && metadata.number % answer === 0;
     }
 
     return Math.abs(answer - problem.result) < 0.001;
@@ -186,7 +186,7 @@ const additionStrategies = (left: number, right: number): HintStrategy[] => {
         strategies.push({
             id: 'simple_add',
             title: 'Po jednotkách',
-            text: 'Spočítaj jednotky a desiatky zvlášť. Potom si výsledok skontroluj odhadom.',
+            text: left < 10 && right < 10 ? (right === 1 ? `Ktoré číslo je hneď za číslom ${left}?` : `Začni na čísle ${left}. Pripočítaj ${right} po jednom.`) : 'Spočítaj jednotky a desiatky zvlášť. Potom si výsledok skontroluj odhadom.',
         });
     }
 
@@ -897,9 +897,9 @@ const explainByMetadata = (problem: Problem, metadata: ProblemMetadata): Problem
             const rounded = (value - lower) >= place / 2 ? upper : lower;
             return {
                 topic: 'zaokruhlovanie',
-                hint: `Pozri sa, ku ktorej ${place === 100 ? 'stovke' : 'desiatke'} je ${value} bližšie. Ak je rozdiel rovnaký, zaokrúhli nahor.`,
+                hint: `Pozri sa, ku ktorej ${place === 1000 ? 'tisícke' : place === 100 ? 'stovke' : 'desiatke'} je ${value} bližšie. Ak je rozdiel rovnaký, zaokrúhli nahor.`,
                 steps: [
-                    `Najbližšie ${place === 100 ? 'stovky' : 'desiatky'}: ${lower} a ${upper}.`,
+                    `Najbližšie ${place === 1000 ? 'tisícky' : place === 100 ? 'stovky' : 'desiatky'}: ${lower} a ${upper}.`,
                     `Rozdiel od ${lower} je ${value - lower}, od ${upper} je ${upper - value}.`,
                     `Bližšia hodnota je ${rounded}.`,
                 ],

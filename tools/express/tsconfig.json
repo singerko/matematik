@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.test.json",
+  "compilerOptions": { "noEmitOnError": true, "outDir": "../../.test-build/simulation" },
+  "include": ["*.ts"]
+}

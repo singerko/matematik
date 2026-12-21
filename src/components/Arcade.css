@@ -1,0 +1,112 @@
+.arcade {
+  width:min(100%,760px);
+  margin:auto;
+  color:#fff;
+  background:linear-gradient(145deg,#293e75,#101d40);
+  border-radius:22px;
+  border:2px solid #576fa6;
+  box-shadow:0 12px 30px #04092340;
+  text-align:center;
+  font-weight:800;
+  overflow:clip;
+  flex:none;
+}
+.arcade-bar,.arcade-actions,.breeze,.arcade button,.tank-math label {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+}
+.arcade-bar { justify-content:space-between; padding:12px 18px; font-size:clamp(.95rem,3vw,1.15rem); }
+.arcade-bar strong:last-child,.arcade-panel strong { color:#ffe890; }
+.arena { position:relative; }
+.arcade-field,.shot-overlay { display:block; width:100%; }
+.shot-overlay { position:absolute; inset:0; }
+.breeze {
+  position:absolute; left:50%; top:6px; transform:translateX(-50%);
+  background:#0f1b45de; color:white; border:1px solid #a4cdf9;
+  border-radius:24px; padding:4px 11px; font-size:.8rem; white-space:nowrap;
+}
+.arcade-panel { display:grid; gap:10px; padding:14px clamp(10px,4vw,25px) 20px; overflow-wrap:anywhere; }
+.arcade-panel h2 { margin:0; font-size:1.15rem; }
+.arcade-panel label:has(input[type=range]) {
+  display:grid; grid-template-columns:1fr auto;
+  text-align:left; align-items:center;
+  padding:6px 12px 0; border-radius:14px; background:#0d183d94;
+}
+.arcade-panel label:has(input[type=range]) b { color:#7ffde4; }
+.arcade input[type=range] { width:100%; margin:0; height:38px; grid-column:1/-1; accent-color:#5bf0dc; cursor:pointer; }
+.arcade button {
+  background:linear-gradient(#3a5994,#294378);
+  box-shadow:0 4px #0e1435;
+  border-radius:14px;
+  min-height:48px;
+  color:white;
+  border:1px solid #7391d2;
+  cursor:pointer;
+  font:inherit;
+  padding:6px;
+  touch-action:manipulation;
+}
+.arcade-actions button { flex:1; font-size:clamp(.78rem,3.8vw,1rem); }
+.arcade button.gold {
+  background:linear-gradient(#ffed8b,#ffae19); border-color:#ffdc6b;
+  color:#422141; font-size:1.12rem; font-weight:900; min-height:52px;
+  box-shadow:0 4px #bc531d,inset 0 2px white;
+}
+.arcade button[aria-pressed=true] { border-color:#7affec; background:#15747c; }
+.arcade button:disabled { opacity:.58; cursor:default; }
+.arcade button:active:not(:disabled) { transform:translateY(3px); box-shadow:none; }
+.tank-life { text-align:left; width:46%; overflow:hidden; }
+.tank-life strong { display:inline-block; max-width:58%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; vertical-align:bottom; }
+.tank-life b { float:right; color:#66ffe0; }
+.tank-life div { height:10px; border-radius:12px; background:#0e1530; overflow:hidden; margin-top:5px; }
+.tank-life i { display:block; height:100%; background:#26e1bc; transition:width .5s; }
+.tank-life:last-child b { color:#ff987e; }
+.tank-life:last-child i { background:#ff7950; }
+.turn-name { font-size:1.6rem; }
+.tank-shop { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+.tank-shop button { flex-direction:column; gap:1px; }
+.tank-shop b { display:flex; align-items:center; gap:4px; }
+.tank-math {
+  display:grid; grid-template-columns:auto 48px; gap:6px 10px;
+  align-items:center; justify-content:center; padding:8px;
+  border-radius:14px; background:#101f44;
+}
+.tank-math strong { grid-column:1/-1; color:#ffd77c; font-size:.92rem; }
+.tank-math label { font-size:1.18rem; }
+.tank-math input { background:#233e79; color:white; width:68px; height:46px; border:2px solid #84bcff; border-radius:12px; text-align:center; font:inherit; }
+.tank-waiting { padding:2rem; text-align:center; }
+@keyframes shoot { 25%,50% { transform:translateY(-28px); } }
+@keyframes release-ball { 20%,50% { transform:rotate(-82deg); } }
+@keyframes swish { 50% { transform:scale(.8,1.3); } }
+@media (prefers-reduced-motion:no-preference) {
+  .fox-throw { animation:shoot .62s ease-out; }
+  .fox-arm { transform-origin:-11px 325px; animation:release-ball .62s ease-out; }
+  .net-swish { animation:swish .32s ease-out; }
+}
+@media (min-width:800px), (min-width:600px) and (max-height:550px) {
+  .arcade { width:min(100%,1080px); display:grid; grid-template-columns:1.5fr 1fr; align-items:center; }
+  .arcade-bar { grid-column:1/-1; }
+  .arcade-panel { padding:10px 12px 16px; }
+  .arena { overflow:hidden; border-radius:0 18px 18px 0; }
+}
+@media (max-height:700px) {
+  .arcade-panel { padding:8px 8px 14px; gap:7px; }
+  .arcade-bar { padding:7px 12px; }
+  .arcade input[type=range] { height:30px; }
+}
+
+.turn-controls { display:grid; gap:inherit; }
+.turn-controls[inert] { visibility:hidden; }
+.arcade-panel { position:relative; }
+.flight-label { position:absolute; inset:24px 0 auto; color:#ffe890; }
+.tank-game { margin:clamp(0px, 100dvh - 690px, 6vh) auto 0; }
+@media (min-width:800px), (min-width:600px) and (max-height:550px) {
+  .tank-game .arena { align-self:start; }
+  .tank-game {
+    margin-top:0;
+    width:min(100%,1220px);
+    grid-template-columns:minmax(0,2fr) minmax(290px,1fr);
+  }
+}

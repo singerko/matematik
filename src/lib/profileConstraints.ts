@@ -23,9 +23,8 @@ export const resolveProfileConstraints = (profile: Profile): Constraints => {
     const capabilities = getGradeCapabilities(school.grade);
     const configuredTopics = school.enabledTopics.filter(topic => topic !== 'indian_multiplication' || school.grade === 'grade3');
     const latticePractice = configuredTopics.includes('indian_multiplication');
-    const enabledTopics: SchoolTopic[] = latticePractice
-        ? ['indian_multiplication']
-        : configuredTopics.length
+    const onlyLattice = latticePractice && configuredTopics.length === 1;
+    const enabledTopics: SchoolTopic[] = configuredTopics.length
             ? configuredTopics
             : school.grade === 'grade1' || school.grade === 'grade2'
                 ? ['addition']
@@ -40,14 +39,14 @@ export const resolveProfileConstraints = (profile: Profile): Constraints => {
         : (school.multiplicationTables?.length
             ? school.multiplicationTables.filter((table) =>
                 capabilities.multiplication.selectableTables.includes(table))
-            : [capabilities.multiplication.selectableTables[0]]);
+            : capabilities.multiplication.selectableTables.slice(0, 1));
 
     const divisionDivisors = capabilities.division.forceAllDivisors
         ? capabilities.division.selectableDivisors
         : (school.divisionDivisors?.length
             ? school.divisionDivisors.filter((divisor) =>
                 capabilities.division.selectableDivisors.includes(divisor))
-            : [capabilities.division.selectableDivisors[0]]);
+            : capabilities.division.selectableDivisors.slice(0, 1));
 
     return {
         ...DEFAULT_SETTINGS,
@@ -89,15 +88,16 @@ export const resolveProfileConstraints = (profile: Profile): Constraints => {
         allowParentheses: false,
         allowCrossingTens: school.crossingTensMode !== 'non_crossing',
         allowRoundTensOperand: school.restrictToRoundTens ?? false,
-        crossingTensMode: school.grade === 'grade1' ? 'non_crossing' : school.grade === 'grade2' || school.grade === 'grade3' ? (school.crossingTensMode ?? 'non_crossing') : 'any',
+        crossingTensMode: school.grade === 'grade1' || school.grade === 'grade2' || school.grade === 'grade3' ? (school.crossingTensMode ?? 'non_crossing') : 'any',
         schoolTopics: enabledTopics,
+        challengeTopics: school.challengeTopics?.filter(topic => enabledTopics.includes(topic)),
         maxIndianDividend: school.maxIndianDividend ?? 100,
         maxIndianDivisor: school.maxIndianDivisor ?? 9,
         allowIndianDivisionRemainder: school.allowIndianDivisionRemainder ?? false,
-        maxLongDividend: school.maxLongDividend ?? 100,
+        maxLongDividend: school.maxLongDividend ?? (school.grade === 'grade5' ? 9999 : 100),
         maxLongDivisor: school.maxLongDivisor ?? 9,
         allowLongDivisionRemainder: school.allowLongDivisionRemainder ?? false,
-        maxSecondOperand: school.maxSecondOperand,
+        maxSecondOperand: school.grade !== 'grade1' && school.maxSecondOperand === 1 ? 2 : school.maxSecondOperand,
         schoolGrade: school.grade,
         missingOperand: school.problemFormat !== 'standard',
         missingOperandMode:
@@ -106,8 +106,9 @@ export const resolveProfileConstraints = (profile: Profile): Constraints => {
                 : school.problemFormat === 'missing'
                     ? 'only'
                     : 'mixed',
-        problemCount: latticePractice ? school.indianMultiplicationCount ?? DEFAULT_INDIAN_MULTIPLICATION_COUNT : school.problemCount,
-        trainingMode: latticePractice ? 'learn' : school.trainingMode ?? 'learn',
+        problemCount: onlyLattice ? school.indianMultiplicationCount ?? DEFAULT_INDIAN_MULTIPLICATION_COUNT : school.problemCount,
+        latticeMode: latticePractice ? school.latticeMode ?? 'solo' : undefined,
+        trainingMode: onlyLattice ? (school.latticeMode === 'test' ? 'test' : 'learn') : school.trainingMode ?? 'learn',
         practiceStyle: latticePractice ? 'classic' : school.practiceStyle ?? 'classic',
         unitConversionCategories: school.unitConversionCategories?.length
             ? school.unitConversionCategories

@@ -73,11 +73,11 @@ function shuffled<T>(items: T[]) {
     return values;
 }
 
-export function generateLatticeProblems(count = DEFAULT_INDIAN_MULTIPLICATION_COUNT, excluded = new Set<string>()): Problem[] {
+export function generateLatticeProblems(count = DEFAULT_INDIAN_MULTIPLICATION_COUNT, excluded = new Set<string>(), challenge = false): Problem[] {
     const available = factorPairs.filter(({ left, right }) => !excluded.has(latticePairKey(left, right)));
     const size = Math.max(0, Math.min(available.length, Math.trunc(count)));
     const pools = [0, 1, 2].map(level => shuffled(available.filter(pair => pair.difficulty === level)));
-    const selected = pools.flatMap((pool, level) =>
+    const selected = challenge ? [...pools].reverse().flat().slice(0, size) : pools.flatMap((pool, level) =>
         pool.splice(0, Math.floor((level + 1) * size / 3) - Math.floor(level * size / 3)));
     selected.push(...shuffled(pools.flat()).slice(0, size - selected.length));
     return selected.sort((a, b) => a.difficulty - b.difficulty).map(({ left, right }) =>

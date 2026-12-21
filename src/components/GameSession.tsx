@@ -1,17 +1,25 @@
+import BeadBoard from './BeadBoard';
+import { beadTask } from '../lib/beadMath';
+import type { PracticeDraft } from '../lib/draft';
+import LearningAid, { Listen, readMath } from './LearningAid';
+import { describeResult, promptFor, hasVisualAid, mistakeHint } from '../lib/learning';
 import React, { useEffect, useState } from 'react';
 import { type Constraints, type ErrorDiagnosisCode, type FractionShape, type Problem, type TrainingResult, type VisualSequenceFrame, type VisualSequenceOption } from '../lib/types';
-import { generateProblem } from '../lib/generator';
+import { orderLatticeProblems } from '../lib/indianMultiplication';
+import { LatticeTurn, latticeGuidance } from './IndianMultiplicationSession';
+import { generateMixedSchoolSeries, generateProblem, revisitTopic } from '../lib/generator';
 import { motion, AnimatePresence } from 'framer-motion';
-import { XCircle, CheckCircle, ArrowRight, CornerDownLeft, Delete, Calculator, X, RotateCcw } from 'lucide-react';
+import { CheckCircle, ArrowRight, CornerDownLeft, Delete } from 'lucide-react';
 import VisualExplanation from './VisualExplanation';
 import GuidedCorrectionVisual from './GuidedCorrectionVisual';
 import { diagnoseAnswerDetailed, explainProblem, isAnswerCorrect, toNumericAnswer } from '../lib/explanations';
 import { createFollowUpProblem } from '../lib/adaptivePractice';
-import { speakText } from '../lib/speech';
+import { speakText, stopSpeech } from '../lib/speech';
 import { createEarlyGradeGuidance, createGuidedCorrection, type GuidedCorrection } from '../lib/guidedCorrection';
 import { formatOperation, getFirstIntermediateStep, getWordProblemOperation, WORD_PROBLEM_OPERATIONS, type WordProblemOperation } from '../lib/wordProblemFlow';
 import { getProblemMetadata } from '../lib/problemMetadata';
-import MathBuddy from './MathBuddy';
+import NumericKeypad from './NumericKeypad';
+import JourneyHeader from './JourneyHeader';
 
 const PRAISE_PHRASES = [
     'Výborne!',
@@ -27,6 +35,10 @@ const PRAISE_PHRASES = [
 type SessionStatus = 'IDLE' | 'CORRECT' | 'HINT' | 'WRONG';
 
 interface Props {
+    draft?: PracticeDraft;
+    canContinue?: () => boolean;
+    voice?: boolean;
+    praiseVoice?: boolean;
     settings: Constraints;
     totalProblems: number;
     initialProblems?: Problem[];
@@ -173,196 +185,6 @@ const VisualLogicalSequence: React.FC<{ frames: VisualSequenceFrame[] }> = ({ fr
         ))}
     </div>
 );
-
-type ScratchOperation = '+' | '-' | '×' | '÷';
-type ScratchLine = 'top' | 'bottom' | 'carry' | 'result';
-
-interface ScratchPadState {
-    operation: ScratchOperation;
-    top: string;
-    bottom: string;
-    carry: string;
-    result: string;
-    activeLine: ScratchLine;
-}
-
-const createEmptyScratchPad = (): ScratchPadState => ({
-    operation: '+',
-    top: '',
-    bottom: '',
-    carry: '',
-    result: '',
-    activeLine: 'top',
-});
-
-const scratchLineLabels: Record<ScratchLine, string> = {
-    top: 'horné číslo',
-    bottom: 'dolné číslo',
-    carry: 'pomocný riadok',
-    result: 'výsledok',
-};
-
-const formatScratchDigits = (value: string, width: number) => {
-    const chars = value.split('');
-    const padding = Math.max(0, width - chars.length);
-    return [
-        ...Array.from({ length: padding }, (_, index) => <span key={`pad-${index}`} className="scratch-cell scratch-cell-empty" />),
-        ...chars.map((char, index) => <span key={`${char}-${index}`} className="scratch-cell">{char}</span>),
-    ];
-};
-
-const MathScratchPad: React.FC<{
-    value: ScratchPadState;
-    onChange: React.Dispatch<React.SetStateAction<ScratchPadState>>;
-    onClose: () => void;
-}> = ({ value, onChange, onClose }) => {
-    const isVertical = value.operation !== '÷';
-    const width = Math.max(3, value.top.length, value.bottom.length + 1, value.carry.length, value.result.length);
-    const appendDigit = (digit: string) => {
-        onChange(prev => {
-            const current = prev[prev.activeLine];
-            const nextValue = prev.activeLine === 'result' && prev.operation !== '÷'
-                ? `${digit}${current}`.slice(0, 10)
-                : `${current}${digit}`.slice(0, 10);
-            return { ...prev, [prev.activeLine]: nextValue };
-        });
-    };
-    const deleteDigit = () => {
-        onChange(prev => {
-            const current = prev[prev.activeLine];
-            const nextValue = prev.activeLine === 'result' && prev.operation !== '÷'
-                ? current.slice(1)
-                : current.slice(0, -1);
-            return { ...prev, [prev.activeLine]: nextValue };
-        });
-    };
-
-    return (
-        <div className="scratch-overlay" role="dialog" aria-modal="true" aria-label="Matematická plocha">
-            <div className="scratch-panel">
-                <div className="scratch-header">
-                    <div>
-                        <div className="scratch-title">Matematická plocha</div>
-                        <div className="scratch-subtitle">{scratchLineLabels[value.activeLine]}</div>
-                    </div>
-                    <div className="scratch-actions">
-                        <button
-                            type="button"
-                            className="scratch-icon-btn"
-                            aria-label="Vymazať plochu"
-                            onClick={() => onChange(createEmptyScratchPad())}
-                        >
-                            <RotateCcw size={18} />
-                        </button>
-                        <button type="button" className="scratch-icon-btn" aria-label="Zavrieť plochu" onClick={onClose}>
-                            <X size={20} />
-                        </button>
-                    </div>
-                </div>
-
-                <div className="scratch-ops" role="group" aria-label="Operácia">
-                    {(['+', '-', '×', '÷'] as ScratchOperation[]).map(operation => (
-                        <button
-                            key={operation}
-                            type="button"
-                            className={`scratch-op ${value.operation === operation ? 'scratch-op-active' : ''}`}
-                            onClick={() => onChange(prev => ({ ...prev, operation }))}
-                        >
-                            {operation}
-                        </button>
-                    ))}
-                </div>
-
-                <div className="scratch-paper">
-                    {isVertical ? (
-                        <div className="scratch-vertical" style={{ ['--scratch-cols' as string]: width }}>
-                            <button
-                                type="button"
-                                className={`scratch-row scratch-row-carry ${value.activeLine === 'carry' ? 'scratch-row-active' : ''}`}
-                                onClick={() => onChange(prev => ({ ...prev, activeLine: 'carry' }))}
-                            >
-                                <span className="scratch-op-slot" />
-                                <span className="scratch-digits">{formatScratchDigits(value.carry, width)}</span>
-                            </button>
-                            <button
-                                type="button"
-                                className={`scratch-row ${value.activeLine === 'top' ? 'scratch-row-active' : ''}`}
-                                onClick={() => onChange(prev => ({ ...prev, activeLine: 'top' }))}
-                            >
-                                <span className="scratch-op-slot" />
-                                <span className="scratch-digits">{formatScratchDigits(value.top, width)}</span>
-                            </button>
-                            <button
-                                type="button"
-                                className={`scratch-row ${value.activeLine === 'bottom' ? 'scratch-row-active' : ''}`}
-                                onClick={() => onChange(prev => ({ ...prev, activeLine: 'bottom' }))}
-                            >
-                                <span className="scratch-op-slot">{value.operation}</span>
-                                <span className="scratch-digits">{formatScratchDigits(value.bottom, width)}</span>
-                            </button>
-                            <div className="scratch-line" />
-                            <button
-                                type="button"
-                                className={`scratch-row scratch-row-result ${value.activeLine === 'result' ? 'scratch-row-active' : ''}`}
-                                onClick={() => onChange(prev => ({ ...prev, activeLine: 'result' }))}
-                            >
-                                <span className="scratch-op-slot" />
-                                <span className="scratch-digits">{formatScratchDigits(value.result, width)}</span>
-                            </button>
-                        </div>
-                    ) : (
-                        <div className="scratch-division">
-                            <button
-                                type="button"
-                                className={`scratch-inline-number ${value.activeLine === 'top' ? 'scratch-row-active' : ''}`}
-                                onClick={() => onChange(prev => ({ ...prev, activeLine: 'top' }))}
-                            >
-                                {value.top || '?'}
-                            </button>
-                            <span>÷</span>
-                            <button
-                                type="button"
-                                className={`scratch-inline-number ${value.activeLine === 'bottom' ? 'scratch-row-active' : ''}`}
-                                onClick={() => onChange(prev => ({ ...prev, activeLine: 'bottom' }))}
-                            >
-                                {value.bottom || '?'}
-                            </button>
-                            <span>=</span>
-                            <button
-                                type="button"
-                                className={`scratch-inline-number ${value.activeLine === 'result' ? 'scratch-row-active' : ''}`}
-                                onClick={() => onChange(prev => ({ ...prev, activeLine: 'result' }))}
-                            >
-                                {value.result || '?'}
-                            </button>
-                        </div>
-                    )}
-                </div>
-
-                <div className="scratch-keypad">
-                    {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(digit => (
-                        <button key={digit} type="button" className="scratch-key" onClick={() => appendDigit(String(digit))}>
-                            {digit}
-                        </button>
-                    ))}
-                    <button type="button" className="scratch-key scratch-key-muted" onClick={deleteDigit}>
-                        <Delete size={20} />
-                    </button>
-                    <button type="button" className="scratch-key" onClick={() => appendDigit('0')}>
-                        0
-                    </button>
-                    <button
-                        type="button"
-                        className="scratch-key scratch-key-muted"
-                        onClick={() => onChange(prev => ({ ...prev, [prev.activeLine]: '' }))}
-                    >
-                        C
-                    </button>
-                </div>
-            </div>
-        </div>
-    );
-};
 
 const IndianDivisionDisplay: React.FC<{ problem: Problem; stepIndex: number }> = ({ problem, stepIndex }) => {
     const indian = problem.indianDivision!;
@@ -836,12 +658,24 @@ const FractionAnswerInput: React.FC<{
     );
 };
 
-const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems = EMPTY_INITIAL_PROBLEMS, onComplete, onExit }) => {
+const GameSession: React.FC<Props> = ({ draft, canContinue, settings, voice, praiseVoice, totalProblems, initialProblems = EMPTY_INITIAL_PROBLEMS, onComplete: finish, onExit }) => {
+    const saved = draft?.saved;
+    const records = React.useRef(new Map<number, { mistakes:number; level:number }>(saved?.records));
+    const [aidLevel, setAidLevel] = useState(0);
+    const record = (level:number, mistake=false) => {
+        const previous = records.current.get(currentIndex);
+        records.current.set(currentIndex, {mistakes:(previous?.mistakes ?? 0) + Number(mistake), level:Math.max(previous?.level ?? 0,level)});
+    };
+    const onComplete = (items: TrainingResult[]) => finish(items.map((item,i) => {
+        if (item.support) return item;
+        const entry = records.current.get(i);
+        return describeResult(item, entry?.mistakes ?? 0, entry?.level ?? 0);
+    }));
     const [problems, setProblems] = useState<Problem[]>([]);
-    const [currentIndex, setCurrentIndex] = useState(0);
+    const [currentIndex, setCurrentIndex] = useState(saved?.index ?? 0);
     const [inputValue, setInputValue] = useState('');
     const [status, setStatus] = useState<SessionStatus>('IDLE');
-    const [results, setResults] = useState<TrainingResult[]>([]);
+    const [results, setResults] = useState<TrainingResult[]>(saved?.results ?? []);
     const [feedback, setFeedback] = useState<string[]>([]);
     const [feedbackTitle, setFeedbackTitle] = useState('Riešenie:');
     const [guidedCorrection, setGuidedCorrection] = useState<GuidedCorrection | null>(null);
@@ -871,20 +705,25 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
     const [wordIntermediateError, setWordIntermediateError] = useState(false);
     const [streak, setStreak] = useState(0);
     const [scratchPadOpen, setScratchPadOpen] = useState(false);
-    const [scratchPad, setScratchPad] = useState<ScratchPadState>(() => createEmptyScratchPad());
     const trainingMode = settings.trainingMode ?? 'learn';
     const isLightningMode = trainingMode === 'lightning';
     const isTestMode = trainingMode === 'test' || isLightningMode;
     const LIGHTNING_TIME = 10;
     const [timeLeft, setTimeLeft] = useState(LIGHTNING_TIME);
 
+    const praiseTimer = React.useRef<number | undefined>(undefined);
+    useEffect(() => () => {
+        window.clearTimeout(praiseTimer.current);
+        void stopSpeech();
+    }, []);
+
     const checkStreak = (correct: boolean) => {
         if (correct) {
             const newStreak = streak + 1;
             setStreak(newStreak);
-            if (newStreak > 0 && newStreak % 3 === 0) {
+            if (praiseVoice && newStreak > 0 && newStreak % 3 === 0) {
                 const phrase = PRAISE_PHRASES[Math.floor(Math.random() * PRAISE_PHRASES.length)];
-                speakText(phrase);
+                praiseTimer.current = window.setTimeout(() => speakText(phrase), 100);
             }
         } else {
             setStreak(0);
@@ -896,7 +735,7 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
             problem: currentProblem,
             userAnswer: 'Čas vypršal',
             correct: false,
-            diagnosis: 'Príliš dlhé rozmýšľanie. Skús nabudúce rýchlejšie!',
+            diagnosis: 'Čas vypršal. Skúsime to ešte raz.',
             diagnosisCode: 'timeout' as const,
             diagnosisTitle: 'časový limit',
         };
@@ -905,29 +744,36 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
         nextProblem(resultItem);
     };
 
+    const isLattice = problems[currentIndex]?.metadata?.type === 'indian_multiplication';
     useEffect(() => {
-        if (!isLightningMode || status !== 'IDLE' || loading) return;
+        if (isLattice || !isLightningMode || status !== 'IDLE' || loading) return;
 
+        let remaining = LIGHTNING_TIME;
         const timer = setInterval(() => {
-            setTimeLeft(prev => {
-                if (prev <= 1) {
-                    clearInterval(timer);
-                    handleTimeOut();
-                    return 0;
-                }
-                return prev - 1;
-            });
+            remaining--;
+            setTimeLeft(remaining);
+            if (!remaining) {
+                clearInterval(timer);
+                handleTimeOut();
+            }
         }, 1000);
 
         return () => clearInterval(timer);
-    }, [isLightningMode, status, loading, currentIndex]);
+    }, [isLattice, isLightningMode, status, loading, currentIndex]);
 
     useEffect(() => {
         try {
-            const generatedProblems: Problem[] = [...initialProblems];
-            for (let i = generatedProblems.length; i < totalProblems; i++) {
-                generatedProblems.push(generateProblemForActiveSchoolTopic(settings));
+            if (saved) {
+                setProblems(saved.problems);
+                setLoading(false);
+                return;
             }
+            const generatedProblems = !initialProblems.length && settings.schoolTopics?.length
+                ? generateMixedSchoolSeries(settings, totalProblems)
+                : initialProblems.length && initialProblems.every(p => p.metadata?.type === 'indian_multiplication')
+                    ? orderLatticeProblems(initialProblems)
+                    : [...initialProblems];
+            while (generatedProblems.length < totalProblems) generatedProblems.push(generateProblem(settings));
             setProblems(generatedProblems);
             setLoading(false);
         } catch (e) {
@@ -935,9 +781,36 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
             alert("Nepodarilo sa vyrobiť príklady. Skús ľahšie nastavenia.");
             onExit();
         }
-    }, [settings, totalProblems, initialProblems, onExit]);
+    }, [settings, totalProblems, initialProblems, onExit, saved]);
 
     useEffect(() => {
+        if (!draft || loading || !problems.length || results.length !== currentIndex) return;
+        draft.update({ problems, index: currentIndex, results, input: inputValue, records: [...records.current],
+            fields: { indianStepIndex, indianQuotientInput, indianRemainderInput, largeMulStepIndex, largeMulDigitInput,
+                largeMulCarryInput, fractionNum, fractionDen, selectedWordOperation, wordIntermediateSolved } });
+    }, [draft, loading, problems, currentIndex, results, inputValue, status, aidLevel, indianStepIndex, indianQuotientInput,
+        indianRemainderInput, largeMulStepIndex, largeMulDigitInput, largeMulCarryInput, fractionNum, fractionDen,
+        selectedWordOperation, wordIntermediateSolved]);
+
+    useEffect(() => {
+        if (saved?.index === currentIndex) {
+            setInputValue(saved.input ?? '');
+            setAidLevel(records.current.get(currentIndex)?.level ?? 0);
+            const fields = saved.fields;
+            if (fields) {
+                setIndianStepIndex(fields.indianStepIndex);
+                setIndianQuotientInput(fields.indianQuotientInput);
+                setIndianRemainderInput(fields.indianRemainderInput);
+                setLargeMulStepIndex(fields.largeMulStepIndex);
+                setLargeMulDigitInput(fields.largeMulDigitInput);
+                setLargeMulCarryInput(fields.largeMulCarryInput);
+                setFractionNum(fields.fractionNum);
+                setFractionDen(fields.fractionDen);
+                setSelectedWordOperation(fields.selectedWordOperation);
+                setWordIntermediateSolved(fields.wordIntermediateSolved);
+            }
+            return;
+        }
         setInputValue('');
         setStatus('IDLE');
         setFeedback([]);
@@ -962,15 +835,26 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
         setWordOperationError(false);
         setWordIntermediateSolved(false);
         setWordIntermediateError(false);
-        setScratchPadOpen(false);
-        setScratchPad(createEmptyScratchPad());
+        setAidLevel(0);
         setTimeLeft(LIGHTNING_TIME);
-    }, [currentIndex]);
+    }, [currentIndex, saved]);
 
     const currentProblem = problems[currentIndex];
+    const beads = currentProblem && trainingMode === 'learn' && settings.schoolGrade === 'grade1'
+        ? beadTask(currentProblem) : null;
+    const question = currentProblem?.expression.replace(/\*/g,'×').replace(/\//g,'÷').replace(/ 1=prvý, 0=druhý| 1=áno, 0=nie/g,'');
+    const narration = status === 'IDLE' ? [question, guidedWarmup?.solved ? guidedWarmup.explanation : guidedWarmup?.question].filter(Boolean).join('. ') : feedback.join(' ');
+    useEffect(() => {
+        if (isLattice || !voice || !narration || status === 'CORRECT' || isLightningMode) return;
+        const timer = window.setTimeout(() => readMath(narration), 300);
+        return () => {
+            clearTimeout(timer);
+            void stopSpeech();
+        };
+    }, [isLattice,voice,narration,status,isLightningMode,currentIndex]);
 
     useEffect(() => {
-        if (!currentProblem || trainingMode !== 'learn') {
+        if (!currentProblem || trainingMode !== 'learn' || (settings.schoolGrade === 'grade1' && beadTask(currentProblem))) {
             setGuidedWarmup(null);
             return;
         }
@@ -982,6 +866,8 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
     const handleInput = (char: string) => {
         if (status !== 'IDLE' || !currentProblem) return;
 
+        const expected = getWordProblemOperation(currentProblem);
+        if (expected && expected !== selectedWordOperation) return;
         if (guidedWarmup && !guidedWarmup.solved && char !== 'DEL') {
             setFeedbackTitle('Najprv medzikrok:');
             setFeedback(['Vyrieš najprv malý krok nad odpoveďou. Potom budeš môcť zadať výsledok.']);
@@ -1079,6 +965,10 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
     };
 
     const nextProblem = (latestResult?: TrainingResult) => {
+        if (canContinue && !canContinue()) { onExit(); return; }
+        if (!isTestMode && latestResult && (!latestResult.correct || latestResult.mistakes || records.current.get(currentIndex)?.mistakes)) {
+            setProblems(prev => revisitTopic(prev, currentIndex, settings));
+        }
         setStatus('IDLE');
         setInputValue('');
         setFeedback([]);
@@ -1160,6 +1050,7 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
             return;
         }
 
+        record(wrongAttempts ? 4 : 1, true);
         if (wrongAttempts === 0) {
             setWrongAttempts(1);
             setStatus('HINT');
@@ -1234,6 +1125,7 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
             return;
         }
 
+        record(wrongAttempts ? 4 : 1, true);
         if (wrongAttempts === 0) {
             setWrongAttempts(1);
             setStatus('HINT');
@@ -1364,39 +1256,23 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
         nextProblem(resultItem);
     };
 
-    const showProgressiveHint = (explanation: ReturnType<typeof explainProblem>) => {
+    const showProgressiveHint = (explanation: ReturnType<typeof explainProblem>, requested = false) => {
+        const level = Math.min(4, aidLevel + 1);
+        setAidLevel(level);
+        record(level, !requested);
+        setStatus(level === 4 ? 'WRONG' : 'HINT');
+        const guided = level === 3 ? createGuidedCorrection(currentProblem) : null;
+        setGuidedCorrection(guided);
+        const prompt = promptFor(currentProblem, inputValue);
         const hints = explanation.hints ?? [];
-
-        if (wrongAttempts === 0) {
-            const guided = createGuidedCorrection(currentProblem);
-            if (guided) {
-                setWrongAttempts(1);
-                setStatus('HINT');
-                setGuidedCorrection(guided);
-                setFeedbackTitle('Kontrolný medzikrok:');
-                setFeedback([guided.question]);
-                return;
-            }
-
-            setWrongAttempts(1);
-            setStatus('HINT');
-            const primary = hints[0];
-            setFeedbackTitle(primary?.title ? `Nápoveda — ${primary.title}:` : 'Nápoveda:');
-            setFeedback([primary?.text ?? explanation.hint]);
-            return;
-        }
-
-        if (wrongAttempts === 1 && hints.length > 1) {
-            setWrongAttempts(2);
-            setStatus('HINT');
-            setFeedbackTitle(`Iná stratégia — ${hints[1].title}:`);
-            setFeedback([hints[1].text]);
-            return;
-        }
-
-        setStatus('WRONG');
-        setFeedbackTitle('Postup:');
-        setFeedback(explanation.steps);
+        const strategy = hints[level - 1] ?? hints[0];
+        const concrete = prompt && hasVisualAid(currentProblem);
+        const targeted = requested ? '' : mistakeHint(currentProblem, inputValue);
+        const text = level === 1 && (targeted || concrete) ? targeted || prompt : guided?.question
+            ?? (level === 2 && concrete ? 'Spočítaj predmety na obrázku.' : strategy?.text ?? explanation.hint);
+        setFeedbackTitle(['','Skús sa zamyslieť','Pozri sa bližšie','Poďme spolu','Takto sa to počíta'][level]);
+        setFeedback(level === 4 ? (explanation.steps.length ? explanation.steps : [...currentProblem.steps, `Výsledok je ${currentProblem.result}.`])
+            : [text]);
     };
 
     const submitAnswer = () => {
@@ -1424,7 +1300,7 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
             return;
         }
 
-        if (expectedWordOperation && !selectedWordOperation) {
+        if (expectedWordOperation && selectedWordOperation !== expectedWordOperation) {
             setWordOperationError(true);
             setFeedbackTitle('Najprv operácia:');
             setFeedback(['Vyber, či sa v úlohe veci spájajú, ubúdajú, opakujú alebo delia na rovnaké časti.']);
@@ -1445,7 +1321,9 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
                 return;
             }
 
+            record(0,true);
             setWordIntermediateError(true);
+            if (!isTestMode) setInputValue('');
             checkStreak(false);
             if (isTestMode) {
                 const resultItem = createWordIntermediateWrongResult(inputValue);
@@ -1564,9 +1442,9 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
 
         setInputValue('');
         setDirectAnswer(null);
-        setSelectedWordOperation(null);
+
         setWordOperationError(false);
-        setWordIntermediateSolved(false);
+
         setWordIntermediateError(false);
     };
 
@@ -1574,6 +1452,7 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
         if (!guidedWarmup) return;
 
         const solved = answer === guidedWarmup.correctAnswer;
+        record(1,!solved);
         setGuidedWarmup({
             ...guidedWarmup,
             selectedAnswer: answer,
@@ -1594,6 +1473,7 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
         if (!guidedCorrection) return;
 
         const solved = answer === guidedCorrection.correctAnswer;
+        record(3,!solved);
         setGuidedCorrection({
             ...guidedCorrection,
             selectedAnswer: answer,
@@ -1611,7 +1491,7 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
 
         setFeedback([
             guidedCorrection.question,
-            `Ešte nie. Hľadáme číslo, ktoré nás dostane presne na desiatku.`,
+            guidedCorrection.visual ? 'Koľko chýba po celú desiatku?' : 'Spočítaj najskôr päť rovnakých skupín.',
         ]);
     };
 
@@ -1622,6 +1502,13 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
         setSelectedWordOperation(operation);
 
         if (expected && operation !== expected) {
+            if (isTestMode) {
+                const wrong = createWrongResult(operation);
+                setResults(prev => [...prev, wrong]);
+                nextProblem(wrong);
+                return;
+            }
+            record(1,true);
             setWordOperationError(true);
             const diagnosis = diagnoseAnswerDetailed(currentProblem, operation);
             setFeedbackTitle(`Nápoveda — ${diagnosis.title}:`);
@@ -1630,6 +1517,7 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
         }
 
         setWordOperationError(false);
+        setInputValue('');
         setFeedback([]);
         setFeedbackTitle('Riešenie:');
         setWordIntermediateError(false);
@@ -1654,7 +1542,7 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
                 ? selectedWordOperation
                 : directAnswer?.label ?? inputValue);
 
-        const followUp = isTestMode || currentProblem.isAdaptiveFollowUp ? null : createFollowUpProblem(currentProblem);
+        const followUp = canContinue || settings.schoolGrade || isTestMode || currentProblem.isAdaptiveFollowUp ? null : createFollowUpProblem(currentProblem);
         if (followUp) {
             setProblems(prev => {
                 const next = [...prev];
@@ -1687,8 +1575,6 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
             setWordOperationError(false);
             setWordIntermediateSolved(false);
             setWordIntermediateError(false);
-            setScratchPadOpen(false);
-            setScratchPad(createEmptyScratchPad());
             setCurrentIndex(prev => prev + 1);
             return;
         }
@@ -1730,7 +1616,13 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
     const effectiveDirectAnswers = currentProblem.metadata?.type === 'logical_sequence'
         ? currentProblem.metadata.options.map((option) => ({ value: option, label: option }))
         : null;
-    const journeyProgress = Math.round((currentIndex / Math.max(problems.length, 1)) * 100);
+    const completed = problems.slice(0,currentIndex).filter(p => !p.isAdaptiveFollowUp).length;
+    const planned = problems.filter(p => !p.isAdaptiveFollowUp).length;
+    const counter = currentProblem.isAdaptiveFollowUp && planned ? 'Bonus' : `${planned ? completed+1 : currentIndex+1} z ${planned || problems.length}`;
+    const journeyProgress = Math.round(planned ? completed / planned * 100 : currentIndex / problems.length * 100);
+    const negative = settings.allowNegativeResult || currentProblem.result < 0;
+    const decimal = !Number.isInteger(currentProblem.result) || currentMeta?.type.startsWith('decimal_');
+
     const buddyMessage = status === 'CORRECT'
         ? 'To bolo ono! Poklad je bližšie.'
         : status === 'HINT'
@@ -1739,40 +1631,15 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
                 ? 'Chyby nás učia. Ďalší krok zvládneme spolu.'
                 : streak >= 3
                     ? `Séria ${streak}! Ideš ako raketa.`
-                    : currentIndex === 0
-                        ? 'Poď, nájdeme matematický poklad!'
-                        : 'Každý príklad je jeden krok vpred.';
+                    : undefined;
 
-    return (
-        <div className="game-session flex flex-col items-center justify-between" style={{ flex: 1, minHeight: 0, maxWidth: '600px', margin: '0 auto', width: '100%' }}>
-            <div className="journey-header w-full">
-                <div className="journey-actions">
-                    <button onClick={onExit} className="btn-sm text-gray-400">← Odísť</button>
-                    <div className="journey-counter">Krok {currentIndex + 1} z {problems.length || totalProblems}</div>
-                    <button
-                        type="button"
-                        className="btn-sm text-gray-400 math-pad-trigger"
-                        onClick={() => setScratchPadOpen(true)}
-                        aria-label="Otvoriť matematickú plochu"
-                    >
-                        <Calculator size={18} />
-                        <span>Plocha</span>
-                    </button>
-                </div>
-                <div className="adventure-track" aria-label={`Postup výpravou ${journeyProgress} percent`}>
-                    <div className="adventure-track-fill" style={{ width: `${journeyProgress}%` }} />
-                    <span className="track-start">🏕️</span>
-                    <motion.span className="track-hero" animate={{ left: `${journeyProgress}%` }}>🦊</motion.span>
-                    <span className="track-goal">🏆</span>
-                </div>
-                <div className="buddy-game-row">
-                    <MathBuddy
-                        compact
-                        size={58}
-                        mood={status === 'CORRECT' ? 'celebrate' : status === 'IDLE' ? 'thinking' : 'encourage'}
-                        message={buddyMessage}
-                    />
-                    {isLightningMode && (
+    const header = (
+            <JourneyHeader index={currentIndex} counter={counter} question={question}
+                journeyProgress={journeyProgress} onExit={onExit} onPadChange={setScratchPadOpen}
+                disabled={status === 'HINT' || status === 'WRONG'} buddyMessage={buddyMessage}
+                size={settings.schoolGrade === 'grade5' ? 42 : 58}
+                mood={status === 'CORRECT' ? 'celebrate' : status === 'IDLE' ? 'thinking' : 'encourage'}>
+                    {!isLattice && isLightningMode && (
                         <div className="w-24 h-1.5 bg-gray-700 rounded-full mt-1 overflow-hidden">
                             <motion.div
                                 initial={{ width: '100%' }}
@@ -1782,30 +1649,42 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
                             />
                         </div>
                     )}
-                </div>
-            </div>
+            </JourneyHeader>
+    );
+    if (isLattice) {
+        return <section key={currentIndex} className="game-session lattice-session">
+            {header}
+            <LatticeTurn problem={currentProblem} index={currentIndex}
+                draft={draft} mode={isTestMode ? 'test' : latticeGuidance(settings.latticeMode, results)}
+                voice={voice} onNext={result => {
+                    checkStreak(result.correct);
+                    setResults(prev => [...prev, result]);
+                    nextProblem(result);
+                }} />
+        </section>;
+    }
 
-            {scratchPadOpen && (
-                <MathScratchPad
-                    value={scratchPad}
-                    onChange={setScratchPad}
-                    onClose={() => setScratchPadOpen(false)}
-                />
-            )}
+    return (
+        <div className={`game-session flex flex-col items-center justify-between${beads ? ' bead-session' : ''}`} style={{ flex: 1, minHeight: 0, maxWidth: beads ? undefined : '600px', margin: '0 auto', width: '100%' }}>
+            {header}
 
             <div className="game-stage flex-1 flex flex-col justify-center items-center w-full">
                 <motion.div
                     key={currentProblem.id}
+                    inert={status==='HINT'||status==='WRONG'}
                     initial={{ scale: 0.8, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     className="text-center w-full"
                 >
                     {currentProblem.isAdaptiveFollowUp && (
                         <div style={{ color: '#facc15', fontWeight: 700, marginBottom: '0.75rem' }}>
-                            Krátke zopakovanie po chybe
+                            Bonusové precvičenie
                         </div>
                     )}
-                    {largeMultiplicationData ? (
+                    {beads ? (
+                        <BeadBoard task={beads} answer={inputValue} correct={status === 'CORRECT'}
+                            paused={status !== 'IDLE' || scratchPadOpen} />
+                    ) : largeMultiplicationData ? (
                         <>
                             <LargeMultiplicationDisplay problem={currentProblem} stepIndex={largeMulStepIndex} carryInput={largeMulCarryInput} />
                             <div className="flex justify-center gap-3 mt-6" style={{ flexWrap: 'wrap' }}>
@@ -2073,7 +1952,7 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
                                         lineHeight: 1.25,
                                         padding: '0 1rem'
                                     }}>
-                                        {currentProblem.expression.replace(/\*/g, '×').replace(/\//g, '÷')}
+                                        {question}
                                     </div>
                                 </>
                             )}
@@ -2095,7 +1974,8 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
                                                 Najprv malý krok
                                             </div>
                                             <div style={{ color: '#e2e8f0', lineHeight: 1.35 }}>
-                                                {guidedWarmup.question}
+                                                {guidedWarmup.question} <Listen text={guidedWarmup.question}/>
+                                                {guidedWarmup.selectedAnswer !== undefined && !guidedWarmup.solved && <p role="status">{feedback[0]}</p>}
                                             </div>
                                             <GuidedCorrectionVisual guided={guidedWarmup} />
                                             <div className="flex justify-center gap-2 mt-4" style={{ flexWrap: 'wrap' }}>
@@ -2145,7 +2025,7 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
                                     {expectedWordOperation && (
                                         <div style={{ marginBottom: '1rem' }}>
                                             <div style={{ color: '#cbd5e1', fontSize: '0.95rem', marginBottom: '0.5rem' }}>
-                                                Najprv vyber operáciu
+                                                {selectedWordOperation === expectedWordOperation ? '✓ Správna operácia' : 'Čo sa v príbehu stalo najprv?'}
                                             </div>
                                             <div className="flex justify-center gap-2">
                                                 {WORD_PROBLEM_OPERATIONS.map(operation => {
@@ -2156,7 +2036,7 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
                                                         <button
                                                             key={operation}
                                                             type="button"
-                                                            className={`btn ${correct ? 'btn-primary' : ''}`}
+                                                            className={`btn word-choice ${correct ? 'btn-primary' : ''}`}
                                                             style={{
                                                                 minWidth: '3.5rem',
                                                                 background: correct
@@ -2168,16 +2048,16 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
                                                                             : 'rgba(255,255,255,0.1)',
                                                             }}
                                                             onClick={() => handleWordOperationChoice(operation)}
-                                                            disabled={status !== 'IDLE'}
+                                                            disabled={status !== 'IDLE' || wordIntermediateSolved}
                                                         >
-                                                            {formatOperation(operation)}
+                                                            {formatOperation(operation)}<small>{{'+':'Pribudlo','-':'Ubúdalo','*':'Skupiny','/':'Delíme'}[operation]}</small>
                                                         </button>
                                                     );
                                                 })}
                                             </div>
                                             {wordOperationError && (
                                                 <div style={{ color: '#fca5a5', fontSize: '0.9rem', marginTop: '0.5rem' }}>
-                                                    Skús ešte raz vybrať, čo sa v príbehu deje.
+                                                    {feedback[0] || 'Skús ešte raz vybrať, čo sa v príbehu deje.'}
                                                 </div>
                                             )}
                                         </div>
@@ -2194,14 +2074,15 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
                                             }}
                                         >
                                             <div style={{ color: '#fde68a', fontWeight: 800, marginBottom: '0.25rem' }}>
-                                                {wordIntermediateSolved ? 'Prvý krok hotový' : 'Najprv medzivýsledok'}
+                                                {wordIntermediateSolved ? 'Prvý krok hotový' : 'Vypočítaj prvý krok'}
                                             </div>
                                             <div style={{ color: '#e2e8f0' }}>
                                                 {firstIntermediateStep.expression} = {wordIntermediateSolved ? firstIntermediateStep.result : '?'}
                                             </div>
+                                            {wordIntermediateSolved && <p>✓ Teraz odpovedz na otázku v príbehu.</p>}
                                             {wordIntermediateError && (
                                                 <div style={{ color: '#fca5a5', fontSize: '0.9rem', marginTop: '0.35rem' }}>
-                                                    Skontroluj prvý krok, potom pokračuj.
+                                                    Skús prvý krok ešte raz.
                                                 </div>
                                             )}
                                         </div>
@@ -2242,14 +2123,14 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
                                                 Tvoja odpoveď
                                             </div>
                                             <div style={{ color: '#f8fafc', fontSize: '2.2rem', fontWeight: 900, fontFamily: 'monospace', lineHeight: 1 }}>
-                                                {inputValue || '?'}
+                                                {inputValue.replace('.',',') || '?'}
                                             </div>
                                         </div>
                                         )
                                     )}
                                     {isSolvingWordIntermediate && (
                                         <div style={{ color: '#cbd5e1', fontSize: '0.9rem', marginTop: '0.5rem' }}>
-                                            Teraz zadávaš medzivýsledok prvého kroku.
+                                            Zadaj výsledok prvého kroku.
                                         </div>
                                     )}
                                 </>
@@ -2263,17 +2144,16 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
                         <motion.div
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
-                            className="glass absolute p-5 rounded-xl flex flex-col items-center gap-3"
-                            style={{ width: '92%', maxWidth: '460px', left: 0, right: 0, marginLeft: 'auto', marginRight: 'auto', top: '4%', maxHeight: '92%', overflow: 'hidden', zIndex: 20 }}
+                            className="help-panel" role="dialog" aria-label="Pomoc s príkladom"
                         >
-                            <XCircle size={40} className={status === 'HINT' ? 'text-yellow-400' : 'text-red-500'} />
-                            <h3 className="text-xl font-bold">{status === 'HINT' ? 'Skús ešte raz' : 'Chyba'}</h3>
-                            <div className="text-left bg-black/30 p-4 rounded w-full" style={{ maxHeight: '48vh', overflowY: 'auto' }}>
+                            <div className="help-head"><strong>{question}</strong><Listen text={feedback.join(' ')}/></div>
+                            <div className="help-text">
                                 <p className="text-gray-400 text-sm mb-2">{feedbackTitle}</p>
                                 {feedback.map((step, i) => (
                                     <div key={i} className="font-mono text-lg">{step}</div>
                                 ))}
 
+                                {aidLevel > 0 && <LearningAid key={currentIndex} problem={currentProblem} level={aidLevel}/>}
                                 {status === 'HINT' && guidedCorrection && (
                                     <>
                                         <GuidedCorrectionVisual guided={guidedCorrection} />
@@ -2305,21 +2185,13 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
 
                                 {status === 'WRONG' && !stepDivisionData && !largeMultiplicationData && <VisualExplanation problem={currentProblem} />}
                             </div>
-                            {status === 'HINT' ? (
-                                guidedCorrection && !guidedCorrection.solved ? (
-                                    <div className="text-sm text-gray-300 text-center">
-                                        Najprv vyrieš medzikrok.
-                                    </div>
-                                ) : (
-                                    <button className="btn btn-primary w-full" onClick={handleTryAgain}>
-                                        Skúsiť znova <ArrowRight size={20} />
-                                    </button>
-                                )
-                            ) : (
-                                <button className="btn btn-primary w-full" onClick={handleContinueAfterWrong}>
-                                    Ďalej <ArrowRight size={20} />
-                                </button>
-                            )}
+                            <div className="help-actions">
+                                <button className="btn btn-primary" autoFocus onClick={handleTryAgain}>Skúsim to</button>
+                                {aidLevel > 0 && aidLevel < 4 && <button className="soft" onClick={() => showProgressiveHint(explainProblem(currentProblem),true)}>
+                                    {aidLevel === 3 ? 'Ukáž postup' : 'Ďalšia pomoc'}
+                                </button>}
+                                {status === 'WRONG' && <button className="soft" onClick={handleContinueAfterWrong}>Ďalej <ArrowRight size={20}/></button>}
+                            </div>
                         </motion.div>
                     )}
                 </AnimatePresence>
@@ -2357,7 +2229,8 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
                 </AnimatePresence>
             </div>
 
-            {status === 'IDLE' && (equalPartsMeta || orderMeta || cubeMatchMeta || egyptianMeta ? null : isLogicalSequenceProblem(currentProblem) && effectiveDirectAnswers ? (
+            {status === 'IDLE' && !isTestMode && <button className="soft help-trigger" onClick={() => showProgressiveHint(explainProblem(currentProblem),true)}>💡 Pomôž mi</button>}
+            {status === 'IDLE' && (!expectedWordOperation || selectedWordOperation === expectedWordOperation) && (!guidedWarmup || guidedWarmup.solved) && (equalPartsMeta || orderMeta || cubeMatchMeta || egyptianMeta ? null : isLogicalSequenceProblem(currentProblem) && effectiveDirectAnswers ? (
                 <div className="game-keypad flex gap-4 w-full flex-wrap justify-center" style={{ maxWidth: '600px', marginTop: '1rem' }}>
                     {logicalVisual
                         ? logicalVisual.options.map((option: VisualSequenceOption) => (
@@ -2388,14 +2261,14 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
                         style={{ height: '4rem' }}
                         onClick={() => submitDirectAnswer(1, isFirstSecondProblem(currentProblem) ? 'prvý' : 'áno')}
                     >
-                        {isFirstSecondProblem(currentProblem) ? 'Prvý' : 'Áno'}
+                        {currentMeta?.type === 'number_comparison' ? currentMeta.left : isFirstSecondProblem(currentProblem) ? 'Prvý' : 'Áno'}
                     </button>
                     <button
                         className="btn w-full text-xl"
                         style={{ height: '4rem', background: 'rgba(255,255,255,0.1)' }}
                         onClick={() => submitDirectAnswer(0, isFirstSecondProblem(currentProblem) ? 'druhý' : 'nie')}
                     >
-                        {isFirstSecondProblem(currentProblem) ? 'Druhý' : 'Nie'}
+                        {currentMeta?.type === 'number_comparison' ? currentMeta.right : isFirstSecondProblem(currentProblem) ? 'Druhý' : 'Nie'}
                     </button>
                 </div>
             ) : needsRomanTextAnswer ? (
@@ -2420,119 +2293,49 @@ const GameSession: React.FC<Props> = ({ settings, totalProblems, initialProblems
                         className="btn btn-primary keypad-btn keypad-submit col-span-2"
                         onClick={() => handleInput('ENTER')}
                     >
-                        Potvrdiť <CornerDownLeft className="ml-2" />
+                        Skontrolovať <CornerDownLeft className="ml-2" />
                     </button>
                 </div>
             ) : (
-                <div className="game-keypad keypad-grid" style={{ maxWidth: '400px' }}>
-                    {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => (
-                        <button
-                            key={k}
-                            className="btn keypad-btn"
-                            onClick={() => handleInput(k.toString())}
-                        >
-                            {k}
-                        </button>
-                    ))}
+                <NumericKeypad onInput={handleInput} negative={negative} decimal={decimal}>
                     {stepDivisionData || largeMultiplicationData ? (
                         <>
-                            <button className="btn keypad-btn text-red-400" onClick={() => handleInput('DEL')}>
-                                <Delete size={24} />
-                            </button>
-                            <button className="btn keypad-btn" onClick={() => handleInput('0')}>
-                                0
-                            </button>
                             {largeMultiplicationData ? (
                                 <button className="btn keypad-btn" onClick={() => setLargeMulActiveField(prev => prev === 'digit' ? 'carry' : 'digit')}>
-                                    {largeMulActiveField === 'digit' ? 'pren' : 'cif'}
+                                    {largeMulActiveField === 'digit' ? 'Prenos' : 'Číslica'}
                                 </button>
                             ) : (
                                 <button className="btn keypad-btn" onClick={() => setIndianActiveField(prev => prev === 'quotient' ? 'remainder' : 'quotient')}>
-                                    {indianActiveField === 'quotient' ? (isLongDivision ? 'zv' : '#') : (isLongDivision ? 'cif' : '?')}
+                                    {indianActiveField === 'quotient' ? 'Zvyšok' : 'Číslica'}
                                 </button>
                             )}
                             <button
                                 className="btn btn-primary keypad-btn keypad-submit col-span-3"
                                 onClick={() => handleInput('ENTER')}
                             >
-                                Potvrdiť <CornerDownLeft className="ml-2" />
+                                Skontrolovať <CornerDownLeft className="ml-2" />
                             </button>
                         </>
                     ) : fractionAnswer ? (
                         <>
-                            <button className="btn keypad-btn text-red-400" onClick={() => handleInput('DEL')}>
-                                <Delete size={24} />
-                            </button>
-                            <button className="btn keypad-btn" onClick={() => handleInput('0')}>
-                                0
-                            </button>
                             <button
                                 className="btn keypad-btn"
                                 onClick={() => setFractionActiveField(prev => prev === 'num' ? 'den' : 'num')}
                             >
-                                {fractionActiveField === 'num' ? 'menov' : 'čit'}
+                                {fractionActiveField === 'num' ? 'Menovateľ' : 'Čitateľ'}
                             </button>
                             <button
                                 className="btn btn-primary keypad-btn keypad-submit col-span-3"
                                 onClick={() => handleInput('ENTER')}
                             >
-                                Potvrdiť <CornerDownLeft className="ml-2" />
+                                Skontrolovať <CornerDownLeft className="ml-2" />
                             </button>
                         </>
-                    ) : (
-                        <>
-                            <button className="btn keypad-btn" onClick={() => handleInput('-')}>
-                                -
-                            </button>
-                            <button className="btn keypad-btn" onClick={() => handleInput('0')}>
-                                0
-                            </button>
-                            <button className="btn keypad-btn text-red-400" onClick={() => handleInput('DEL')}>
-                                <Delete size={24} />
-                            </button>
-                            <button className="btn keypad-btn" onClick={() => handleInput('.')}>
-                                .
-                            </button>
-                            <button
-                                className="btn btn-primary keypad-btn keypad-submit col-span-2"
-                                onClick={() => handleInput('ENTER')}
-                            >
-                                Potvrdiť <CornerDownLeft className="ml-2" />
-                            </button>
-                        </>
-                    )}
-                </div>
+                    ) : null}
+                </NumericKeypad>
             ))}
         </div>
     );
-};
-
-const metadataMatchesTopic = (problem: Problem, topic: string) => {
-    const metadataType = problem.metadata?.type;
-    if (!metadataType) return false;
-    if (topic === 'unit_conversion') return metadataType === 'unit_conversion' || metadataType === 'unit_conversion_sum';
-    if (topic === 'rounding') return metadataType === 'rounding';
-    if (topic === 'roman_numerals') return metadataType === 'roman_to_arabic' || metadataType === 'arabic_to_roman';
-    if (topic === 'geometry_area') return metadataType === 'geometry_area';
-    if (topic === 'word_problem') return metadataType === 'word_problem';
-    if (topic === 'large_multiplication') return problem.kind === 'large_multiplication';
-    if (topic === 'large_division') return problem.kind === 'long_division';
-    if (topic === 'indian_division') return metadataType === 'indian_division';
-    if (topic === 'long_division') return metadataType === 'long_division';
-    return true;
-};
-
-const generateProblemForActiveSchoolTopic = (settings: Constraints) => {
-    const topics = settings.schoolTopics ?? [];
-    if (topics.length !== 1) return generateProblem(settings);
-
-    const topic = topics[0];
-    for (let attempt = 0; attempt < 20; attempt++) {
-        const problem = generateProblem(settings);
-        if (metadataMatchesTopic(problem, topic)) return problem;
-    }
-
-    throw new Error(`Could not generate a problem for active school topic: ${topic}`);
 };
 
 export default GameSession;

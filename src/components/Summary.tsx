@@ -1,3 +1,5 @@
+import { supportLabels, topicReport } from '../lib/learning';
+import type { Profile } from '../lib/types';
 /**
  * SÚBOR: Summary.tsx
  * ČO TO JE: Vysvedčenie.
@@ -11,18 +13,25 @@ import { type ErrorDiagnosisCode, type Problem, type TrainingResult } from '../l
 import { Trophy, Home, Star, Flame } from 'lucide-react';
 import { explainProblem, getDiagnosisLabel, getProblemTopic, getTopicLabel } from '../lib/explanations';
 import { computeBestStreak, computeStars } from '../lib/progress';
-import { speakText } from '../lib/speech';
+import { speakText, stopSpeech } from '../lib/speech';
 import { getProblemMetadata } from '../lib/problemMetadata';
 import CelebrationEffect, { type CelebrationVariant } from './CelebrationEffect';
 import MathBuddy from './MathBuddy';
 
 interface Props {
+    fromExpress?:boolean;
+    coins?: number;
+    onCorrect?: () => void;
+    praiseVoice: boolean;
+    onRepeat:()=>void;
+    profile:Profile|null;
+    reward:boolean;
     results: TrainingResult[]; // Zoznam všetkých tvojich odpovedí.
     onBack: () => void; // Tlačidlo "Domov".
     onPracticeRecommended?: (results: TrainingResult[]) => void;
 }
 
-const Summary: React.FC<Props> = ({ results, onBack, onPracticeRecommended }) => {
+const Summary: React.FC<Props> = ({ fromExpress, coins, onCorrect, results, onBack, onPracticeRecommended, praiseVoice, onRepeat, profile, reward }) => {
     // Spočítame, koľko je "correct" (správnych).
     const correctCount = results.filter(r => r.correct).length;
     const total = results.length;
@@ -31,13 +40,18 @@ const Summary: React.FC<Props> = ({ results, onBack, onPracticeRecommended }) =>
     const percentage = total === 0 ? 0 : Math.round((correctCount / total) * 100);
 
     React.useEffect(() => {
+        if (!praiseVoice) return;
         const message = percentage === 100
-            ? 'Gratulujem! Všetko si vypočítal bez chyby. Si hviezda!'
+            ? 'Gratulujem! Všetky príklady sú správne. Si hviezda!'
             : percentage >= 75
                 ? `Skvelý výkon! Máš ${percentage} percent správne.`
                 : 'Dobrá práca. Nabudúce to bude ešte lepšie!';
-        speakText(message);
-    }, [percentage]);
+        const timer = window.setTimeout(() => speakText(message), 150);
+        return () => {
+            window.clearTimeout(timer);
+            void stopSpeech();
+        };
+    }, [percentage, praiseVoice]);
 
     const stars = computeStars(results);
     const streak = computeBestStreak(results);
@@ -50,6 +64,8 @@ const Summary: React.FC<Props> = ({ results, onBack, onPracticeRecommended }) =>
                     ? 'fireworks'
                     : null
         : null;
+    const rows = topicReport(results);
+    const focus = rows.find(row => row.missed || row.helped);
     const wrongResults = results.filter(r => !r.correct);
     const wrongTopics = wrongResults.reduce<Record<string, number>>((acc, result) => {
         const topic = getProblemTopic(result.problem);
@@ -97,10 +113,37 @@ const Summary: React.FC<Props> = ({ results, onBack, onPracticeRecommended }) =>
     };
 
     return (
-        <div className="flex flex-col items-center p-4 gap-6" style={{ maxWidth: '600px', margin: '0 auto' }}>
+        <div className="child-menu report">
             {celebrationVariant && <CelebrationEffect variant={celebrationVariant} />}
-            <div className="text-center mt-8">
-                <MathBuddy mood="celebrate" size={104} message={percentage >= 75 ? 'Výprava splnená! Som na teba hrdý.' : 'Každým pokusom silnieš. Poďme ďalej!'} />
+            <MathBuddy mood="celebrate" size={76} message={`Výprava hotová, ${profile?.name ?? 'super'}!`} />
+            <h2>Správne {correctCount} z {total}</h2>
+            {!!coins && <strong style={{color:'#ffd568'}}>🚂 Matematický expres · +{coins} 🪙</strong>}
+            <div className="star-line"  aria-label={`Hviezdy ${stars} z 3`}>
+                {[1,2,3].map(i => <Star key={i} size={36} color="#facc15" fill={i<=stars?'#facc15':'transparent'}/>)}
+            </div>
+            <section className="card glass">
+                {Object.entries(supportLabels).map(([key,label]) => {
+                    const count = results.filter(r => r.support === key).length;
+                    return count ? <p key={key}>{label} · {count}</p> : null;
+                })}
+                {profile?.progress?.lastBadges?.map(badge => <p key={badge}>{badge}</p>)}
+            </section>
+            {reward ? <button className="btn btn-primary" onClick={onBack}>🎁 Vybrať odmenu</button> :
+                <button className="btn btn-primary" onClick={onRepeat}>Ďalšia výprava</button>}
+            {onCorrect && wrongResults.length > 0 && <button className="soft" onClick={onCorrect}>Opraviť chyby</button>}
+            {!reward && results.some(r => !r.correct || r.support === 'solution') && onPracticeRecommended && <button className="soft" onClick={() => onPracticeRecommended(results)}>Precvičiť si</button>}
+            {!reward && <button className="soft" onClick={onBack}><Home size={20}/> {fromExpress ? 'Späť na mapu' : 'Domov'}</button>}
+            <details><summary>📊 Výsledky pre rodiča</summary>
+            <div style={{ overflowX: 'auto' }}>
+                <table className="topic-report">
+                    <thead><tr><th>Téma</th><th>Samostatne</th><th>S pomocou</th><th>Chybne</th></tr></thead>
+                    <tbody>{rows.map(row => <tr key={row.title}>
+                        <th scope="row">{row.title}</th><td>{row.alone}</td><td>{row.helped}</td><td>{row.missed}</td>
+                    </tr>)}</tbody>
+                </table>
+            </div>
+            {focus && <p>Odporúčame precvičiť tému <strong>{focus.title}</strong>.</p>}
+            <div className="text-center">
                 <Trophy size={64} className="text-yellow-400 mx-auto mb-4" />
                 <h1 className="text-4xl mb-2">Poklad nájdený!</h1>
                 <div className="text-6xl font-black text-blue-400">{percentage}%</div>
@@ -147,7 +190,7 @@ const Summary: React.FC<Props> = ({ results, onBack, onPracticeRecommended }) =>
                         <div key={index} className="text-sm text-gray-200">- {recommendation}</div>
                     ))}
                 </div>
-            ) : (
+            ) : !focus && (
                 <div className="w-full p-4 rounded-lg text-center" style={{ background: 'rgba(34,197,94,0.12)', border: '1px solid rgba(134,239,172,0.25)' }}>
                     Všetky príklady boli správne. Nabudúce môžeš zvýšiť počet príkladov alebo pridať ťažšiu tému.
                 </div>
@@ -158,6 +201,8 @@ const Summary: React.FC<Props> = ({ results, onBack, onPracticeRecommended }) =>
                     <div key={i} className={`p-4 rounded-lg flex justify-between items-center ${r.correct ? 'bg-green-500/10 border border-green-500/20' : 'bg-red-500/10 border border-red-500/20'}`}>
                         <div>
                             <div className="font-bold text-lg">{r.problem.expression}</div>
+                            {r.support && <small>{supportLabels[r.support]} · Omylov {r.mistakes ?? 0}</small>}
+                            {!r.correct && <details><summary>Ukáž postup</summary>{explainProblem(r.problem).steps.map((step,j)=><p key={j}>{step}</p>)}</details>}
                             {r.problem.kind === 'indian_division' && r.problem.indianDivision && (
                                 <div className="text-sm text-blue-300">
                                     Správne: výsledok {r.problem.indianDivision.quotient}, zvyšok {r.problem.indianDivision.remainder}
@@ -193,15 +238,7 @@ const Summary: React.FC<Props> = ({ results, onBack, onPracticeRecommended }) =>
                 ))}
             </div>
 
-            <button className="btn btn-primary w-full max-w-sm" onClick={onBack}>
-                <Home size={20} className="mr-2" />
-                Späť na mapu
-            </button>
-            {wrongResults.length > 0 && onPracticeRecommended && (
-                <button className="btn w-full max-w-sm" style={{ background: 'rgba(255,255,255,0.1)' }} onClick={() => onPracticeRecommended(results)}>
-                    Trénovať odporúčané
-                </button>
-            )}
+            </details>
         </div>
     );
 };

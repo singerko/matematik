@@ -12,6 +12,8 @@ export interface WordProblemStep {
 export const getWordProblemOperation = (problem: Problem): WordProblemOperation | null => {
     if (problem.kind !== 'word_problem') return null;
 
+    const first = parseWordProblemStep(problem.steps[0]);
+    if (first) return first.operation;
     const metadata = getProblemMetadata(problem);
     if (metadata?.type === 'word_problem') {
         if (metadata.baseTopic === 'addition') return '+';
@@ -33,7 +35,7 @@ export const formatOperation = (operation: string) => operation === '*' ? '×' :
 export const WORD_PROBLEM_OPERATIONS: readonly WordProblemOperation[] = ['+', '-', '*', '/'];
 
 export const parseWordProblemStep = (step?: string): WordProblemStep | null => {
-    const normalized = step?.replace(/\s+/g, '');
+    const normalized = step?.replace(/\s+/g, '').replace(/[:÷]/g,'/').replace('×','*');
     const match = normalized?.match(/^(\d+)([+\-*/])(\d+)=(\d+)$/);
     if (!match) return null;
 

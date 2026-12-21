@@ -1,0 +1,1843 @@
+{
+  "scenario": "balance-v1",
+  "rulesVersion": 11,
+  "fastPrice": 2500,
+  "options": {
+    "seed": 42,
+    "tasks": 15,
+    "accuracy": 90,
+    "pace": "standard",
+    "player": "mixed",
+    "strategy": "lines",
+    "unlock": "gradual",
+    "attendance": "regular"
+  },
+  "finished": 0,
+  "meanAbsoluteError": 5.23,
+  "runs": [
+    {
+      "seed": 42,
+      "months": [
+        {
+          "month": "2026-09",
+          "target": 5,
+          "actual": 8,
+          "difference": 3,
+          "connected": 1,
+          "upgrades": 10,
+          "income": 6253,
+          "expenses": 6400,
+          "balance": 53
+        },
+        {
+          "month": "2026-10",
+          "target": 12,
+          "actual": 18,
+          "difference": 6,
+          "connected": 2,
+          "upgrades": 11,
+          "income": 6603,
+          "expenses": 6000,
+          "balance": 656
+        },
+        {
+          "month": "2026-11",
+          "target": 22,
+          "actual": 28,
+          "difference": 6,
+          "connected": 3,
+          "upgrades": 12,
+          "income": 7250,
+          "expenses": 7500,
+          "balance": 406
+        },
+        {
+          "month": "2026-12",
+          "target": 32,
+          "actual": 34,
+          "difference": 2,
+          "connected": 4,
+          "upgrades": 13,
+          "income": 5159,
+          "expenses": 3800,
+          "balance": 1765
+        },
+        {
+          "month": "2027-01",
+          "target": 43,
+          "actual": 44,
+          "difference": 1,
+          "connected": 5,
+          "upgrades": 13,
+          "income": 6801,
+          "expenses": 7200,
+          "balance": 1366
+        },
+        {
+          "month": "2027-02",
+          "target": 55,
+          "actual": 54,
+          "difference": -1,
+          "connected": 6,
+          "upgrades": 11,
+          "income": 5704,
+          "expenses": 6000,
+          "balance": 1070
+        },
+        {
+          "month": "2027-03",
+          "target": 67,
+          "actual": 62,
+          "difference": -5,
+          "connected": 7,
+          "upgrades": 12,
+          "income": 6735,
+          "expenses": 7650,
+          "balance": 155
+        },
+        {
+          "month": "2027-04",
+          "target": 79,
+          "actual": 68,
+          "difference": -11,
+          "connected": 8,
+          "upgrades": 20,
+          "income": 8399,
+          "expenses": 6400,
+          "balance": 2154
+        },
+        {
+          "month": "2027-05",
+          "target": 90,
+          "actual": 82,
+          "difference": -8,
+          "connected": 9,
+          "upgrades": 14,
+          "income": 7757,
+          "expenses": 9600,
+          "balance": 311
+        },
+        {
+          "month": "2027-06",
+          "target": 100,
+          "actual": 92,
+          "difference": -8,
+          "connected": 10,
+          "upgrades": 12,
+          "income": 8026,
+          "expenses": 7500,
+          "balance": 837
+        }
+      ],
+      "meanAbsoluteError": 5.1,
+      "totals": {
+        "visits": 180,
+        "missed": 0,
+        "minutes": 2260,
+        "attempts": 2700,
+        "correct": 2431,
+        "completed": 265,
+        "income": 68687,
+        "networkIncome": 2719,
+        "expenses": 68050,
+        "purchasedRails": 34,
+        "upgrades": 128,
+        "rideCount": 267,
+        "travelSeconds": 236472,
+        "averageRideSeconds": 885.66,
+        "balance": 837,
+        "topics": 10,
+        "connectedTowns": 10,
+        "routeGoals": 46,
+        "totalGoals": 50,
+        "goalPercent": 92,
+        "trains": 2,
+        "rails": 36,
+        "upgradedRails": 36,
+        "modernizationPercent": 88.89,
+        "fullyUpgraded": false
+      },
+      "milestones": {
+        "allConnected": {
+          "date": "2027-06-02",
+          "calendarDays": 275,
+          "visits": 160,
+          "minutes": 2016
+        },
+        "fullyModernized": null
+      }
+    },
+    {
+      "seed": 0,
+      "months": [
+        {
+          "month": "2026-09",
+          "target": 5,
+          "actual": 8,
+          "difference": 3,
+          "connected": 1,
+          "upgrades": 10,
+          "income": 7069,
+          "expenses": 6400,
+          "balance": 869
+        },
+        {
+          "month": "2026-10",
+          "target": 12,
+          "actual": 18,
+          "difference": 6,
+          "connected": 2,
+          "upgrades": 11,
+          "income": 6264,
+          "expenses": 6000,
+          "balance": 1133
+        },
+        {
+          "month": "2026-11",
+          "target": 22,
+          "actual": 28,
+          "difference": 6,
+          "connected": 3,
+          "upgrades": 12,
+          "income": 7309,
+          "expenses": 7500,
+          "balance": 942
+        },
+        {
+          "month": "2026-12",
+          "target": 32,
+          "actual": 34,
+          "difference": 2,
+          "connected": 4,
+          "upgrades": 13,
+          "income": 5490,
+          "expenses": 3800,
+          "balance": 2632
+        },
+        {
+          "month": "2027-01",
+          "target": 43,
+          "actual": 46,
+          "difference": 3,
+          "connected": 5,
+          "upgrades": 14,
+          "income": 6101,
+          "expenses": 8700,
+          "balance": 33
+        },
+        {
+          "month": "2027-02",
+          "target": 55,
+          "actual": 54,
+          "difference": -1,
+          "connected": 6,
+          "upgrades": 10,
+          "income": 5754,
+          "expenses": 4500,
+          "balance": 1287
+        },
+        {
+          "month": "2027-03",
+          "target": 67,
+          "actual": 62,
+          "difference": -5,
+          "connected": 7,
+          "upgrades": 12,
+          "income": 7318,
+          "expenses": 7650,
+          "balance": 955
+        },
+        {
+          "month": "2027-04",
+          "target": 79,
+          "actual": 68,
+          "difference": -11,
+          "connected": 8,
+          "upgrades": 20,
+          "income": 7448,
+          "expenses": 6400,
+          "balance": 2003
+        },
+        {
+          "month": "2027-05",
+          "target": 90,
+          "actual": 82,
+          "difference": -8,
+          "connected": 9,
+          "upgrades": 14,
+          "income": 8055,
+          "expenses": 9600,
+          "balance": 458
+        },
+        {
+          "month": "2027-06",
+          "target": 100,
+          "actual": 92,
+          "difference": -8,
+          "connected": 10,
+          "upgrades": 13,
+          "income": 8637,
+          "expenses": 9000,
+          "balance": 95
+        }
+      ],
+      "meanAbsoluteError": 5.3,
+      "totals": {
+        "visits": 180,
+        "missed": 0,
+        "minutes": 2275,
+        "attempts": 2700,
+        "correct": 2401,
+        "completed": 268,
+        "income": 69445,
+        "networkIncome": 2659,
+        "expenses": 69550,
+        "purchasedRails": 34,
+        "upgrades": 129,
+        "rideCount": 270,
+        "travelSeconds": 247332,
+        "averageRideSeconds": 916.04,
+        "balance": 95,
+        "topics": 10,
+        "connectedTowns": 10,
+        "routeGoals": 46,
+        "totalGoals": 50,
+        "goalPercent": 92,
+        "trains": 2,
+        "rails": 36,
+        "upgradedRails": 36,
+        "modernizationPercent": 89.58,
+        "fullyUpgraded": false
+      },
+      "milestones": {
+        "allConnected": {
+          "date": "2027-06-02",
+          "calendarDays": 275,
+          "visits": 160,
+          "minutes": 2010
+        },
+        "fullyModernized": null
+      }
+    },
+    {
+      "seed": 1,
+      "months": [
+        {
+          "month": "2026-09",
+          "target": 5,
+          "actual": 8,
+          "difference": 3,
+          "connected": 1,
+          "upgrades": 10,
+          "income": 6644,
+          "expenses": 6400,
+          "balance": 444
+        },
+        {
+          "month": "2026-10",
+          "target": 12,
+          "actual": 18,
+          "difference": 6,
+          "connected": 2,
+          "upgrades": 11,
+          "income": 6364,
+          "expenses": 6000,
+          "balance": 808
+        },
+        {
+          "month": "2026-11",
+          "target": 22,
+          "actual": 28,
+          "difference": 6,
+          "connected": 3,
+          "upgrades": 12,
+          "income": 7319,
+          "expenses": 7500,
+          "balance": 627
+        },
+        {
+          "month": "2026-12",
+          "target": 32,
+          "actual": 34,
+          "difference": 2,
+          "connected": 4,
+          "upgrades": 13,
+          "income": 6418,
+          "expenses": 3800,
+          "balance": 3245
+        },
+        {
+          "month": "2027-01",
+          "target": 43,
+          "actual": 46,
+          "difference": 3,
+          "connected": 5,
+          "upgrades": 14,
+          "income": 5864,
+          "expenses": 8700,
+          "balance": 409
+        },
+        {
+          "month": "2027-02",
+          "target": 55,
+          "actual": 54,
+          "difference": -1,
+          "connected": 6,
+          "upgrades": 11,
+          "income": 5667,
+          "expenses": 6000,
+          "balance": 76
+        },
+        {
+          "month": "2027-03",
+          "target": 67,
+          "actual": 62,
+          "difference": -5,
+          "connected": 7,
+          "upgrades": 14,
+          "income": 7636,
+          "expenses": 7000,
+          "balance": 712
+        },
+        {
+          "month": "2027-04",
+          "target": 79,
+          "actual": 68,
+          "difference": -11,
+          "connected": 8,
+          "upgrades": 20,
+          "income": 9446,
+          "expenses": 6400,
+          "balance": 3758
+        },
+        {
+          "month": "2027-05",
+          "target": 90,
+          "actual": 82,
+          "difference": -8,
+          "connected": 9,
+          "upgrades": 15,
+          "income": 8030,
+          "expenses": 11100,
+          "balance": 688
+        },
+        {
+          "month": "2027-06",
+          "target": 100,
+          "actual": 92,
+          "difference": -8,
+          "connected": 10,
+          "upgrades": 12,
+          "income": 8051,
+          "expenses": 7500,
+          "balance": 1239
+        }
+      ],
+      "meanAbsoluteError": 5.3,
+      "totals": {
+        "visits": 180,
+        "missed": 0,
+        "minutes": 2241,
+        "attempts": 2700,
+        "correct": 2444,
+        "completed": 270,
+        "income": 71439,
+        "networkIncome": 2739,
+        "expenses": 70400,
+        "purchasedRails": 35,
+        "upgrades": 132,
+        "rideCount": 272,
+        "travelSeconds": 247092,
+        "averageRideSeconds": 908.43,
+        "balance": 1239,
+        "topics": 10,
+        "connectedTowns": 10,
+        "routeGoals": 46,
+        "totalGoals": 50,
+        "goalPercent": 92,
+        "trains": 2,
+        "rails": 37,
+        "upgradedRails": 37,
+        "modernizationPercent": 89.19,
+        "fullyUpgraded": false
+      },
+      "milestones": {
+        "allConnected": {
+          "date": "2027-06-02",
+          "calendarDays": 275,
+          "visits": 160,
+          "minutes": 1997
+        },
+        "fullyModernized": null
+      }
+    },
+    {
+      "seed": 2,
+      "months": [
+        {
+          "month": "2026-09",
+          "target": 5,
+          "actual": 8,
+          "difference": 3,
+          "connected": 1,
+          "upgrades": 10,
+          "income": 6446,
+          "expenses": 6400,
+          "balance": 246
+        },
+        {
+          "month": "2026-10",
+          "target": 12,
+          "actual": 18,
+          "difference": 6,
+          "connected": 2,
+          "upgrades": 11,
+          "income": 6132,
+          "expenses": 6000,
+          "balance": 378
+        },
+        {
+          "month": "2026-11",
+          "target": 22,
+          "actual": 26,
+          "difference": 4,
+          "connected": 3,
+          "upgrades": 11,
+          "income": 6867,
+          "expenses": 6000,
+          "balance": 1245
+        },
+        {
+          "month": "2026-12",
+          "target": 32,
+          "actual": 32,
+          "difference": 0,
+          "connected": 4,
+          "upgrades": 13,
+          "income": 5695,
+          "expenses": 3800,
+          "balance": 3140
+        },
+        {
+          "month": "2027-01",
+          "target": 43,
+          "actual": 44,
+          "difference": 1,
+          "connected": 5,
+          "upgrades": 14,
+          "income": 6168,
+          "expenses": 8700,
+          "balance": 608
+        },
+        {
+          "month": "2027-02",
+          "target": 55,
+          "actual": 54,
+          "difference": -1,
+          "connected": 6,
+          "upgrades": 11,
+          "income": 6044,
+          "expenses": 6000,
+          "balance": 652
+        },
+        {
+          "month": "2027-03",
+          "target": 67,
+          "actual": 62,
+          "difference": -5,
+          "connected": 7,
+          "upgrades": 12,
+          "income": 7350,
+          "expenses": 7800,
+          "balance": 202
+        },
+        {
+          "month": "2027-04",
+          "target": 79,
+          "actual": 68,
+          "difference": -11,
+          "connected": 8,
+          "upgrades": 20,
+          "income": 8659,
+          "expenses": 6400,
+          "balance": 2461
+        },
+        {
+          "month": "2027-05",
+          "target": 90,
+          "actual": 82,
+          "difference": -8,
+          "connected": 9,
+          "upgrades": 14,
+          "income": 7369,
+          "expenses": 9600,
+          "balance": 230
+        },
+        {
+          "month": "2027-06",
+          "target": 100,
+          "actual": 92,
+          "difference": -8,
+          "connected": 10,
+          "upgrades": 12,
+          "income": 8391,
+          "expenses": 7500,
+          "balance": 1121
+        }
+      ],
+      "meanAbsoluteError": 4.7,
+      "totals": {
+        "visits": 180,
+        "missed": 0,
+        "minutes": 2255,
+        "attempts": 2700,
+        "correct": 2421,
+        "completed": 263,
+        "income": 69121,
+        "networkIncome": 2693,
+        "expenses": 68200,
+        "purchasedRails": 34,
+        "upgrades": 128,
+        "rideCount": 265,
+        "travelSeconds": 244392,
+        "averageRideSeconds": 922.23,
+        "balance": 1121,
+        "topics": 10,
+        "connectedTowns": 10,
+        "routeGoals": 46,
+        "totalGoals": 50,
+        "goalPercent": 92,
+        "trains": 2,
+        "rails": 36,
+        "upgradedRails": 36,
+        "modernizationPercent": 88.89,
+        "fullyUpgraded": false
+      },
+      "milestones": {
+        "allConnected": {
+          "date": "2027-06-02",
+          "calendarDays": 275,
+          "visits": 160,
+          "minutes": 2000
+        },
+        "fullyModernized": null
+      }
+    },
+    {
+      "seed": 3,
+      "months": [
+        {
+          "month": "2026-09",
+          "target": 5,
+          "actual": 8,
+          "difference": 3,
+          "connected": 1,
+          "upgrades": 10,
+          "income": 7225,
+          "expenses": 6400,
+          "balance": 1025
+        },
+        {
+          "month": "2026-10",
+          "target": 12,
+          "actual": 18,
+          "difference": 6,
+          "connected": 2,
+          "upgrades": 11,
+          "income": 5751,
+          "expenses": 6000,
+          "balance": 776
+        },
+        {
+          "month": "2026-11",
+          "target": 22,
+          "actual": 28,
+          "difference": 6,
+          "connected": 3,
+          "upgrades": 12,
+          "income": 7349,
+          "expenses": 7500,
+          "balance": 625
+        },
+        {
+          "month": "2026-12",
+          "target": 32,
+          "actual": 34,
+          "difference": 2,
+          "connected": 4,
+          "upgrades": 13,
+          "income": 5633,
+          "expenses": 3800,
+          "balance": 2458
+        },
+        {
+          "month": "2027-01",
+          "target": 43,
+          "actual": 44,
+          "difference": 1,
+          "connected": 5,
+          "upgrades": 13,
+          "income": 5801,
+          "expenses": 7350,
+          "balance": 909
+        },
+        {
+          "month": "2027-02",
+          "target": 55,
+          "actual": 54,
+          "difference": -1,
+          "connected": 6,
+          "upgrades": 11,
+          "income": 5450,
+          "expenses": 6000,
+          "balance": 359
+        },
+        {
+          "month": "2027-03",
+          "target": 67,
+          "actual": 62,
+          "difference": -5,
+          "connected": 7,
+          "upgrades": 11,
+          "income": 6403,
+          "expenses": 6150,
+          "balance": 612
+        },
+        {
+          "month": "2027-04",
+          "target": 79,
+          "actual": 68,
+          "difference": -11,
+          "connected": 8,
+          "upgrades": 20,
+          "income": 8224,
+          "expenses": 6400,
+          "balance": 2436
+        },
+        {
+          "month": "2027-05",
+          "target": 90,
+          "actual": 80,
+          "difference": -10,
+          "connected": 9,
+          "upgrades": 14,
+          "income": 7852,
+          "expenses": 9600,
+          "balance": 688
+        },
+        {
+          "month": "2027-06",
+          "target": 100,
+          "actual": 90,
+          "difference": -10,
+          "connected": 10,
+          "upgrades": 12,
+          "income": 8120,
+          "expenses": 7500,
+          "balance": 1308
+        }
+      ],
+      "meanAbsoluteError": 5.5,
+      "totals": {
+        "visits": 180,
+        "missed": 0,
+        "minutes": 2274,
+        "attempts": 2700,
+        "correct": 2431,
+        "completed": 259,
+        "income": 67808,
+        "networkIncome": 2716,
+        "expenses": 66700,
+        "purchasedRails": 34,
+        "upgrades": 127,
+        "rideCount": 261,
+        "travelSeconds": 241572,
+        "averageRideSeconds": 925.56,
+        "balance": 1308,
+        "topics": 10,
+        "connectedTowns": 10,
+        "routeGoals": 45,
+        "totalGoals": 50,
+        "goalPercent": 90,
+        "trains": 2,
+        "rails": 36,
+        "upgradedRails": 36,
+        "modernizationPercent": 88.19,
+        "fullyUpgraded": false
+      },
+      "milestones": {
+        "allConnected": {
+          "date": "2027-06-02",
+          "calendarDays": 275,
+          "visits": 160,
+          "minutes": 2033
+        },
+        "fullyModernized": null
+      }
+    },
+    {
+      "seed": 4,
+      "months": [
+        {
+          "month": "2026-09",
+          "target": 5,
+          "actual": 8,
+          "difference": 3,
+          "connected": 1,
+          "upgrades": 10,
+          "income": 6842,
+          "expenses": 6400,
+          "balance": 642
+        },
+        {
+          "month": "2026-10",
+          "target": 12,
+          "actual": 18,
+          "difference": 6,
+          "connected": 2,
+          "upgrades": 11,
+          "income": 6803,
+          "expenses": 6000,
+          "balance": 1445
+        },
+        {
+          "month": "2026-11",
+          "target": 22,
+          "actual": 28,
+          "difference": 6,
+          "connected": 3,
+          "upgrades": 13,
+          "income": 8061,
+          "expenses": 9000,
+          "balance": 506
+        },
+        {
+          "month": "2026-12",
+          "target": 32,
+          "actual": 34,
+          "difference": 2,
+          "connected": 4,
+          "upgrades": 13,
+          "income": 5444,
+          "expenses": 3800,
+          "balance": 2150
+        },
+        {
+          "month": "2027-01",
+          "target": 43,
+          "actual": 46,
+          "difference": 3,
+          "connected": 5,
+          "upgrades": 14,
+          "income": 6858,
+          "expenses": 8850,
+          "balance": 158
+        },
+        {
+          "month": "2027-02",
+          "target": 55,
+          "actual": 54,
+          "difference": -1,
+          "connected": 6,
+          "upgrades": 11,
+          "income": 5929,
+          "expenses": 6000,
+          "balance": 87
+        },
+        {
+          "month": "2027-03",
+          "target": 67,
+          "actual": 64,
+          "difference": -3,
+          "connected": 7,
+          "upgrades": 14,
+          "income": 7714,
+          "expenses": 7450,
+          "balance": 351
+        },
+        {
+          "month": "2027-04",
+          "target": 79,
+          "actual": 70,
+          "difference": -9,
+          "connected": 8,
+          "upgrades": 20,
+          "income": 7621,
+          "expenses": 6400,
+          "balance": 1572
+        },
+        {
+          "month": "2027-05",
+          "target": 90,
+          "actual": 82,
+          "difference": -8,
+          "connected": 9,
+          "upgrades": 13,
+          "income": 7974,
+          "expenses": 8100,
+          "balance": 1446
+        },
+        {
+          "month": "2027-06",
+          "target": 100,
+          "actual": 92,
+          "difference": -8,
+          "connected": 10,
+          "upgrades": 18,
+          "income": 8101,
+          "expenses": 9500,
+          "balance": 47
+        }
+      ],
+      "meanAbsoluteError": 4.9,
+      "totals": {
+        "visits": 180,
+        "missed": 0,
+        "minutes": 2275,
+        "attempts": 2700,
+        "correct": 2425,
+        "completed": 273,
+        "income": 71347,
+        "networkIncome": 2735,
+        "expenses": 71500,
+        "purchasedRails": 37,
+        "upgrades": 137,
+        "rideCount": 275,
+        "travelSeconds": 250932,
+        "averageRideSeconds": 912.48,
+        "balance": 47,
+        "topics": 10,
+        "connectedTowns": 10,
+        "routeGoals": 46,
+        "totalGoals": 50,
+        "goalPercent": 92,
+        "trains": 2,
+        "rails": 39,
+        "upgradedRails": 39,
+        "modernizationPercent": 87.82,
+        "fullyUpgraded": false
+      },
+      "milestones": {
+        "allConnected": {
+          "date": "2027-06-02",
+          "calendarDays": 275,
+          "visits": 160,
+          "minutes": 2039
+        },
+        "fullyModernized": null
+      }
+    },
+    {
+      "seed": 5,
+      "months": [
+        {
+          "month": "2026-09",
+          "target": 5,
+          "actual": 8,
+          "difference": 3,
+          "connected": 1,
+          "upgrades": 10,
+          "income": 6649,
+          "expenses": 6400,
+          "balance": 449
+        },
+        {
+          "month": "2026-10",
+          "target": 12,
+          "actual": 18,
+          "difference": 6,
+          "connected": 2,
+          "upgrades": 11,
+          "income": 6808,
+          "expenses": 6000,
+          "balance": 1257
+        },
+        {
+          "month": "2026-11",
+          "target": 22,
+          "actual": 28,
+          "difference": 6,
+          "connected": 3,
+          "upgrades": 12,
+          "income": 7712,
+          "expenses": 7500,
+          "balance": 1469
+        },
+        {
+          "month": "2026-12",
+          "target": 32,
+          "actual": 34,
+          "difference": 2,
+          "connected": 4,
+          "upgrades": 13,
+          "income": 5180,
+          "expenses": 3800,
+          "balance": 2849
+        },
+        {
+          "month": "2027-01",
+          "target": 43,
+          "actual": 44,
+          "difference": 1,
+          "connected": 5,
+          "upgrades": 13,
+          "income": 5675,
+          "expenses": 7350,
+          "balance": 1174
+        },
+        {
+          "month": "2027-02",
+          "target": 55,
+          "actual": 54,
+          "difference": -1,
+          "connected": 6,
+          "upgrades": 11,
+          "income": 5226,
+          "expenses": 6000,
+          "balance": 400
+        },
+        {
+          "month": "2027-03",
+          "target": 67,
+          "actual": 62,
+          "difference": -5,
+          "connected": 7,
+          "upgrades": 12,
+          "income": 7551,
+          "expenses": 7650,
+          "balance": 301
+        },
+        {
+          "month": "2027-04",
+          "target": 79,
+          "actual": 68,
+          "difference": -11,
+          "connected": 8,
+          "upgrades": 20,
+          "income": 7742,
+          "expenses": 6400,
+          "balance": 1643
+        },
+        {
+          "month": "2027-05",
+          "target": 90,
+          "actual": 80,
+          "difference": -10,
+          "connected": 9,
+          "upgrades": 13,
+          "income": 7174,
+          "expenses": 8100,
+          "balance": 717
+        },
+        {
+          "month": "2027-06",
+          "target": 100,
+          "actual": 90,
+          "difference": -10,
+          "connected": 10,
+          "upgrades": 12,
+          "income": 7791,
+          "expenses": 7500,
+          "balance": 1008
+        }
+      ],
+      "meanAbsoluteError": 5.5,
+      "totals": {
+        "visits": 180,
+        "missed": 0,
+        "minutes": 2257,
+        "attempts": 2700,
+        "correct": 2430,
+        "completed": 261,
+        "income": 67508,
+        "networkIncome": 2728,
+        "expenses": 66700,
+        "purchasedRails": 34,
+        "upgrades": 127,
+        "rideCount": 263,
+        "travelSeconds": 233592,
+        "averageRideSeconds": 888.18,
+        "balance": 1008,
+        "topics": 10,
+        "connectedTowns": 10,
+        "routeGoals": 45,
+        "totalGoals": 50,
+        "goalPercent": 90,
+        "trains": 2,
+        "rails": 36,
+        "upgradedRails": 36,
+        "modernizationPercent": 88.19,
+        "fullyUpgraded": false
+      },
+      "milestones": {
+        "allConnected": {
+          "date": "2027-06-02",
+          "calendarDays": 275,
+          "visits": 160,
+          "minutes": 1993
+        },
+        "fullyModernized": null
+      }
+    },
+    {
+      "seed": 6,
+      "months": [
+        {
+          "month": "2026-09",
+          "target": 5,
+          "actual": 8,
+          "difference": 3,
+          "connected": 1,
+          "upgrades": 10,
+          "income": 6931,
+          "expenses": 6400,
+          "balance": 731
+        },
+        {
+          "month": "2026-10",
+          "target": 12,
+          "actual": 18,
+          "difference": 6,
+          "connected": 2,
+          "upgrades": 11,
+          "income": 5544,
+          "expenses": 6000,
+          "balance": 275
+        },
+        {
+          "month": "2026-11",
+          "target": 22,
+          "actual": 28,
+          "difference": 6,
+          "connected": 3,
+          "upgrades": 12,
+          "income": 7903,
+          "expenses": 7500,
+          "balance": 678
+        },
+        {
+          "month": "2026-12",
+          "target": 32,
+          "actual": 34,
+          "difference": 2,
+          "connected": 4,
+          "upgrades": 13,
+          "income": 4933,
+          "expenses": 3800,
+          "balance": 1811
+        },
+        {
+          "month": "2027-01",
+          "target": 43,
+          "actual": 44,
+          "difference": 1,
+          "connected": 5,
+          "upgrades": 13,
+          "income": 6276,
+          "expenses": 7200,
+          "balance": 887
+        },
+        {
+          "month": "2027-02",
+          "target": 55,
+          "actual": 54,
+          "difference": -1,
+          "connected": 6,
+          "upgrades": 11,
+          "income": 5413,
+          "expenses": 6000,
+          "balance": 300
+        },
+        {
+          "month": "2027-03",
+          "target": 67,
+          "actual": 62,
+          "difference": -5,
+          "connected": 7,
+          "upgrades": 12,
+          "income": 8157,
+          "expenses": 7650,
+          "balance": 807
+        },
+        {
+          "month": "2027-04",
+          "target": 79,
+          "actual": 68,
+          "difference": -11,
+          "connected": 8,
+          "upgrades": 20,
+          "income": 9003,
+          "expenses": 6400,
+          "balance": 3410
+        },
+        {
+          "month": "2027-05",
+          "target": 90,
+          "actual": 82,
+          "difference": -8,
+          "connected": 9,
+          "upgrades": 14,
+          "income": 7653,
+          "expenses": 9600,
+          "balance": 1463
+        },
+        {
+          "month": "2027-06",
+          "target": 100,
+          "actual": 92,
+          "difference": -8,
+          "connected": 10,
+          "upgrades": 13,
+          "income": 8371,
+          "expenses": 9000,
+          "balance": 834
+        }
+      ],
+      "meanAbsoluteError": 5.1,
+      "totals": {
+        "visits": 180,
+        "missed": 0,
+        "minutes": 2276,
+        "attempts": 2700,
+        "correct": 2434,
+        "completed": 268,
+        "income": 70184,
+        "networkIncome": 2718,
+        "expenses": 69550,
+        "purchasedRails": 34,
+        "upgrades": 129,
+        "rideCount": 270,
+        "travelSeconds": 237012,
+        "averageRideSeconds": 877.82,
+        "balance": 834,
+        "topics": 10,
+        "connectedTowns": 10,
+        "routeGoals": 46,
+        "totalGoals": 50,
+        "goalPercent": 92,
+        "trains": 2,
+        "rails": 36,
+        "upgradedRails": 36,
+        "modernizationPercent": 89.58,
+        "fullyUpgraded": false
+      },
+      "milestones": {
+        "allConnected": {
+          "date": "2027-06-02",
+          "calendarDays": 275,
+          "visits": 160,
+          "minutes": 2030
+        },
+        "fullyModernized": null
+      }
+    },
+    {
+      "seed": 7,
+      "months": [
+        {
+          "month": "2026-09",
+          "target": 5,
+          "actual": 8,
+          "difference": 3,
+          "connected": 1,
+          "upgrades": 10,
+          "income": 6979,
+          "expenses": 6400,
+          "balance": 779
+        },
+        {
+          "month": "2026-10",
+          "target": 12,
+          "actual": 18,
+          "difference": 6,
+          "connected": 2,
+          "upgrades": 12,
+          "income": 6733,
+          "expenses": 7500,
+          "balance": 12
+        },
+        {
+          "month": "2026-11",
+          "target": 22,
+          "actual": 28,
+          "difference": 6,
+          "connected": 3,
+          "upgrades": 11,
+          "income": 6371,
+          "expenses": 6000,
+          "balance": 383
+        },
+        {
+          "month": "2026-12",
+          "target": 32,
+          "actual": 34,
+          "difference": 2,
+          "connected": 4,
+          "upgrades": 13,
+          "income": 5299,
+          "expenses": 3800,
+          "balance": 1882
+        },
+        {
+          "month": "2027-01",
+          "target": 43,
+          "actual": 44,
+          "difference": 1,
+          "connected": 5,
+          "upgrades": 13,
+          "income": 6130,
+          "expenses": 7200,
+          "balance": 812
+        },
+        {
+          "month": "2027-02",
+          "target": 55,
+          "actual": 54,
+          "difference": -1,
+          "connected": 6,
+          "upgrades": 11,
+          "income": 5226,
+          "expenses": 6000,
+          "balance": 38
+        },
+        {
+          "month": "2027-03",
+          "target": 67,
+          "actual": 62,
+          "difference": -5,
+          "connected": 7,
+          "upgrades": 12,
+          "income": 8042,
+          "expenses": 7650,
+          "balance": 430
+        },
+        {
+          "month": "2027-04",
+          "target": 79,
+          "actual": 68,
+          "difference": -11,
+          "connected": 8,
+          "upgrades": 20,
+          "income": 8664,
+          "expenses": 6400,
+          "balance": 2694
+        },
+        {
+          "month": "2027-05",
+          "target": 90,
+          "actual": 82,
+          "difference": -8,
+          "connected": 9,
+          "upgrades": 14,
+          "income": 6912,
+          "expenses": 9600,
+          "balance": 6
+        },
+        {
+          "month": "2027-06",
+          "target": 100,
+          "actual": 90,
+          "difference": -10,
+          "connected": 10,
+          "upgrades": 11,
+          "income": 7377,
+          "expenses": 6000,
+          "balance": 1383
+        }
+      ],
+      "meanAbsoluteError": 5.3,
+      "totals": {
+        "visits": 180,
+        "missed": 0,
+        "minutes": 2215,
+        "attempts": 2700,
+        "correct": 2414,
+        "completed": 258,
+        "income": 67733,
+        "networkIncome": 2687,
+        "expenses": 66550,
+        "purchasedRails": 34,
+        "upgrades": 127,
+        "rideCount": 260,
+        "travelSeconds": 237672,
+        "averageRideSeconds": 914.12,
+        "balance": 1383,
+        "topics": 10,
+        "connectedTowns": 10,
+        "routeGoals": 45,
+        "totalGoals": 50,
+        "goalPercent": 90,
+        "trains": 2,
+        "rails": 36,
+        "upgradedRails": 36,
+        "modernizationPercent": 88.19,
+        "fullyUpgraded": false
+      },
+      "milestones": {
+        "allConnected": {
+          "date": "2027-06-02",
+          "calendarDays": 275,
+          "visits": 160,
+          "minutes": 1961
+        },
+        "fullyModernized": null
+      }
+    },
+    {
+      "seed": 8,
+      "months": [
+        {
+          "month": "2026-09",
+          "target": 5,
+          "actual": 8,
+          "difference": 3,
+          "connected": 1,
+          "upgrades": 10,
+          "income": 6934,
+          "expenses": 6400,
+          "balance": 734
+        },
+        {
+          "month": "2026-10",
+          "target": 12,
+          "actual": 18,
+          "difference": 6,
+          "connected": 2,
+          "upgrades": 11,
+          "income": 6475,
+          "expenses": 6000,
+          "balance": 1209
+        },
+        {
+          "month": "2026-11",
+          "target": 22,
+          "actual": 28,
+          "difference": 6,
+          "connected": 3,
+          "upgrades": 12,
+          "income": 7042,
+          "expenses": 7500,
+          "balance": 751
+        },
+        {
+          "month": "2026-12",
+          "target": 32,
+          "actual": 34,
+          "difference": 2,
+          "connected": 4,
+          "upgrades": 13,
+          "income": 5503,
+          "expenses": 3800,
+          "balance": 2454
+        },
+        {
+          "month": "2027-01",
+          "target": 43,
+          "actual": 44,
+          "difference": 1,
+          "connected": 5,
+          "upgrades": 13,
+          "income": 5844,
+          "expenses": 7350,
+          "balance": 948
+        },
+        {
+          "month": "2027-02",
+          "target": 55,
+          "actual": 54,
+          "difference": -1,
+          "connected": 6,
+          "upgrades": 11,
+          "income": 5365,
+          "expenses": 6000,
+          "balance": 313
+        },
+        {
+          "month": "2027-03",
+          "target": 67,
+          "actual": 62,
+          "difference": -5,
+          "connected": 7,
+          "upgrades": 14,
+          "income": 7027,
+          "expenses": 7000,
+          "balance": 340
+        },
+        {
+          "month": "2027-04",
+          "target": 79,
+          "actual": 68,
+          "difference": -11,
+          "connected": 8,
+          "upgrades": 20,
+          "income": 8258,
+          "expenses": 6400,
+          "balance": 2198
+        },
+        {
+          "month": "2027-05",
+          "target": 90,
+          "actual": 80,
+          "difference": -10,
+          "connected": 9,
+          "upgrades": 13,
+          "income": 6761,
+          "expenses": 8100,
+          "balance": 859
+        },
+        {
+          "month": "2027-06",
+          "target": 100,
+          "actual": 90,
+          "difference": -10,
+          "connected": 10,
+          "upgrades": 13,
+          "income": 8505,
+          "expenses": 9000,
+          "balance": 364
+        }
+      ],
+      "meanAbsoluteError": 5.5,
+      "totals": {
+        "visits": 180,
+        "missed": 0,
+        "minutes": 2249,
+        "attempts": 2700,
+        "correct": 2407,
+        "completed": 259,
+        "income": 67714,
+        "networkIncome": 2712,
+        "expenses": 67550,
+        "purchasedRails": 35,
+        "upgrades": 130,
+        "rideCount": 261,
+        "travelSeconds": 237672,
+        "averageRideSeconds": 910.62,
+        "balance": 364,
+        "topics": 10,
+        "connectedTowns": 10,
+        "routeGoals": 45,
+        "totalGoals": 50,
+        "goalPercent": 90,
+        "trains": 2,
+        "rails": 37,
+        "upgradedRails": 37,
+        "modernizationPercent": 87.84,
+        "fullyUpgraded": false
+      },
+      "milestones": {
+        "allConnected": {
+          "date": "2027-06-02",
+          "calendarDays": 275,
+          "visits": 160,
+          "minutes": 2010
+        },
+        "fullyModernized": null
+      }
+    },
+    {
+      "seed": 9,
+      "months": [
+        {
+          "month": "2026-09",
+          "target": 5,
+          "actual": 8,
+          "difference": 3,
+          "connected": 1,
+          "upgrades": 10,
+          "income": 7075,
+          "expenses": 6400,
+          "balance": 875
+        },
+        {
+          "month": "2026-10",
+          "target": 12,
+          "actual": 18,
+          "difference": 6,
+          "connected": 2,
+          "upgrades": 12,
+          "income": 6711,
+          "expenses": 7500,
+          "balance": 86
+        },
+        {
+          "month": "2026-11",
+          "target": 22,
+          "actual": 28,
+          "difference": 6,
+          "connected": 3,
+          "upgrades": 12,
+          "income": 7414,
+          "expenses": 7500,
+          "balance": 0
+        },
+        {
+          "month": "2026-12",
+          "target": 32,
+          "actual": 34,
+          "difference": 2,
+          "connected": 4,
+          "upgrades": 13,
+          "income": 5440,
+          "expenses": 3800,
+          "balance": 1640
+        },
+        {
+          "month": "2027-01",
+          "target": 43,
+          "actual": 46,
+          "difference": 3,
+          "connected": 5,
+          "upgrades": 13,
+          "income": 6218,
+          "expenses": 7200,
+          "balance": 658
+        },
+        {
+          "month": "2027-02",
+          "target": 55,
+          "actual": 54,
+          "difference": -1,
+          "connected": 6,
+          "upgrades": 11,
+          "income": 6537,
+          "expenses": 6000,
+          "balance": 1195
+        },
+        {
+          "month": "2027-03",
+          "target": 67,
+          "actual": 64,
+          "difference": -3,
+          "connected": 7,
+          "upgrades": 12,
+          "income": 7293,
+          "expenses": 7800,
+          "balance": 688
+        },
+        {
+          "month": "2027-04",
+          "target": 79,
+          "actual": 70,
+          "difference": -9,
+          "connected": 8,
+          "upgrades": 20,
+          "income": 8465,
+          "expenses": 6400,
+          "balance": 2753
+        },
+        {
+          "month": "2027-05",
+          "target": 90,
+          "actual": 82,
+          "difference": -8,
+          "connected": 9,
+          "upgrades": 14,
+          "income": 7329,
+          "expenses": 9600,
+          "balance": 482
+        },
+        {
+          "month": "2027-06",
+          "target": 100,
+          "actual": 92,
+          "difference": -8,
+          "connected": 10,
+          "upgrades": 12,
+          "income": 8465,
+          "expenses": 7500,
+          "balance": 1447
+        }
+      ],
+      "meanAbsoluteError": 4.9,
+      "totals": {
+        "visits": 180,
+        "missed": 0,
+        "minutes": 2232,
+        "attempts": 2700,
+        "correct": 2415,
+        "completed": 267,
+        "income": 70947,
+        "networkIncome": 2727,
+        "expenses": 69700,
+        "purchasedRails": 34,
+        "upgrades": 129,
+        "rideCount": 269,
+        "travelSeconds": 250452,
+        "averageRideSeconds": 931.05,
+        "balance": 1447,
+        "topics": 10,
+        "connectedTowns": 10,
+        "routeGoals": 46,
+        "totalGoals": 50,
+        "goalPercent": 92,
+        "trains": 2,
+        "rails": 36,
+        "upgradedRails": 36,
+        "modernizationPercent": 89.58,
+        "fullyUpgraded": false
+      },
+      "milestones": {
+        "allConnected": {
+          "date": "2027-06-02",
+          "calendarDays": 275,
+          "visits": 160,
+          "minutes": 1993
+        },
+        "fullyModernized": null
+      }
+    },
+    {
+      "seed": 123,
+      "months": [
+        {
+          "month": "2026-09",
+          "target": 5,
+          "actual": 8,
+          "difference": 3,
+          "connected": 1,
+          "upgrades": 10,
+          "income": 6773,
+          "expenses": 6400,
+          "balance": 573
+        },
+        {
+          "month": "2026-10",
+          "target": 12,
+          "actual": 18,
+          "difference": 6,
+          "connected": 2,
+          "upgrades": 11,
+          "income": 6587,
+          "expenses": 6000,
+          "balance": 1160
+        },
+        {
+          "month": "2026-11",
+          "target": 22,
+          "actual": 28,
+          "difference": 6,
+          "connected": 3,
+          "upgrades": 12,
+          "income": 7812,
+          "expenses": 7500,
+          "balance": 1472
+        },
+        {
+          "month": "2026-12",
+          "target": 32,
+          "actual": 34,
+          "difference": 2,
+          "connected": 4,
+          "upgrades": 13,
+          "income": 5554,
+          "expenses": 3800,
+          "balance": 3226
+        },
+        {
+          "month": "2027-01",
+          "target": 43,
+          "actual": 46,
+          "difference": 3,
+          "connected": 5,
+          "upgrades": 14,
+          "income": 5965,
+          "expenses": 8850,
+          "balance": 341
+        },
+        {
+          "month": "2027-02",
+          "target": 55,
+          "actual": 54,
+          "difference": -1,
+          "connected": 6,
+          "upgrades": 10,
+          "income": 5438,
+          "expenses": 4500,
+          "balance": 1279
+        },
+        {
+          "month": "2027-03",
+          "target": 67,
+          "actual": 62,
+          "difference": -5,
+          "connected": 7,
+          "upgrades": 14,
+          "income": 7554,
+          "expenses": 7450,
+          "balance": 1383
+        },
+        {
+          "month": "2027-04",
+          "target": 79,
+          "actual": 68,
+          "difference": -11,
+          "connected": 8,
+          "upgrades": 20,
+          "income": 8096,
+          "expenses": 6400,
+          "balance": 3079
+        },
+        {
+          "month": "2027-05",
+          "target": 90,
+          "actual": 80,
+          "difference": -10,
+          "connected": 9,
+          "upgrades": 14,
+          "income": 7339,
+          "expenses": 9600,
+          "balance": 818
+        },
+        {
+          "month": "2027-06",
+          "target": 100,
+          "actual": 90,
+          "difference": -10,
+          "connected": 10,
+          "upgrades": 17,
+          "income": 7285,
+          "expenses": 8000,
+          "balance": 103
+        }
+      ],
+      "meanAbsoluteError": 5.7,
+      "totals": {
+        "visits": 180,
+        "missed": 0,
+        "minutes": 2234,
+        "attempts": 2700,
+        "correct": 2431,
+        "completed": 261,
+        "income": 68403,
+        "networkIncome": 2737,
+        "expenses": 68500,
+        "purchasedRails": 37,
+        "upgrades": 135,
+        "rideCount": 263,
+        "travelSeconds": 237192,
+        "averageRideSeconds": 901.87,
+        "balance": 103,
+        "topics": 10,
+        "connectedTowns": 10,
+        "routeGoals": 45,
+        "totalGoals": 50,
+        "goalPercent": 90,
+        "trains": 2,
+        "rails": 39,
+        "upgradedRails": 39,
+        "modernizationPercent": 86.54,
+        "fullyUpgraded": false
+      },
+      "milestones": {
+        "allConnected": {
+          "date": "2027-06-02",
+          "calendarDays": 275,
+          "visits": 160,
+          "minutes": 1991
+        },
+        "fullyModernized": null
+      }
+    }
+  ]
+}
